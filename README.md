@@ -31,7 +31,17 @@ controlecentrum voordat de verkoper zijn geld krijgt.
 
 ## Snel starten (lokaal)
 
-Nodig: Python 3.12 of nieuwer.
+Nodig: Python 3.12 of nieuwer. Alles in één keer klaarzetten (Python-omgeving, pakketten, kaartdata en demodata):
+
+```bash
+python3 scripts/installeer.py
+.venv/bin/python server.py                   # open http://localhost:4330
+```
+
+Neem je het project over? Lees eerst [OVERDRACHT.md](OVERDRACHT.md): daar staat ook hoe je het in je eigen
+GitHub-account zet.
+
+Liever stap voor stap:
 
 ```bash
 python3 -m venv .venv
