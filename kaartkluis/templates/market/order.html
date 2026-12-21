@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Bestelling {{ order.number }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('market.purchases') }}">Aankopen</a> / {{ order.number }}</div>
+<div class="panel" style="max-width:760px">
+  {% if status == 'paid' %}
+    <h1>Bedankt! Je betaling is gelukt.</h1>
+    <p>Bestelling <b>{{ order.number }}</b>. De verkoper{{ 's' if lines|map(attribute='shipment_id')|unique|list|length > 1 }} krijgt nu bericht en verstuurt binnen 3 werkdagen{% if order.hub_cents %}, eerst naar ons controlecentrum. Wij controleren de kaart en sturen hem daarna naar jou{% endif %}. Het geld staat vast tot jij de kaart hebt.</p>
+    <a class="btn btn-primary" href="{{ url_for('market.purchases') }}">Naar mijn aankopen</a>
+  {% elif status in ('open', 'pending', 'created', 'authorized') %}
+    <h1>We wachten op je betaling…</h1>
+    <p data-poll="{{ url_for('market.order_status', order_id=order.id) }}">Bestelling <b>{{ order.number }}</b> · status: {{ ORDER_LABELS.get(status, status) }}. Deze pagina ververst vanzelf.</p>
+    {% if order.provider == 'fake' and cfg.FAKE_PAYMENTS %}<a class="btn" href="{{ url_for('market.fake_payment', order_id=order.id) }}">Naar de testbetaalpagina</a>{% endif %}
+  {% else %}
+    <h1>De betaling is niet gelukt</h1>
+    <p>Bestelling <b>{{ order.number }}</b> is {{ ORDER_LABELS.get(status, status)|lower }}. Er is niets afgeschreven. De kaarten zijn weer vrijgegeven; misschien staan ze nog te koop.</p>
+    <a class="btn btn-primary" href="{{ url_for('market.cart') }}">Terug naar winkelwagen</a>
+  {% endif %}
+  <hr>
+  <div class="cols-2">
+    <div>
+      <h3>Kaarten</h3>
+      {% for l in lines %}<div class="row" style="padding:6px 0"><img class="thumb" src="{{ l.image|img('low') }}" alt=""><div class="grow">{{ l.title }}</div><span class="num">{{ l.price_cents|money }}</span></div>{% endfor %}
+      <dl class="dl" style="margin-top:10px"><dt>Verzending</dt><dd class="num">{{ order.shipping_cents|money }}</dd>{% if order.hub_cents %}<dt>Controle</dt><dd class="num">{{ order.hub_cents|money }}</dd>{% endif %}<dt><b>Totaal</b></dt><dd class="num"><b>{{ order.total_cents|money }}</b></dd></dl>
+    </div>
+    <div>
+      <h3>Verzendadres</h3>
+      <p>{{ address.name }}<br>{{ address.street }}<br>{{ address.postal_code }} {{ address.city }}<br>{{ cfg.SHIP_COUNTRIES.get(address.country) }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

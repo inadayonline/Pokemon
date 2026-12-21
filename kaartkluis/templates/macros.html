@@ -1,0 +1,74 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro level_badge(level, short=false) -%}
+  {%- set L = cfg.LEVELS.get(level, cfg.LEVELS[0]) -%}
+  <span class="badge lvl-{{ level }}" title="Niveau {{ level }}: {{ L.name }}"><span class="ic" aria-hidden="true">{{ L.icon }}</span>{{ L.short if short else L.name }}</span>
+{%- endmacro %}
+
+{% macro card_tile(c, owned=0, href=None, show_price=true) -%}
+  <a class="tile {{ 'missing' if owned == -1 }}" href="{{ href or url_for('public.card', card_id=c.id) }}">
+    <div class="art">
+      <img src="{{ c.image|img('low') }}" alt="{{ c.name }}" loading="lazy" width="245" height="342">
+      {% if owned and owned > 0 %}<span class="owned-pill" title="In je verzameling">{{ owned }}×</span>{% endif %}
+    </div>
+    <div class="title">{{ c.name }}</div>
+    <div class="foot">
+      <span class="meta">{{ c.set_name }} · {{ c.local_id }}</span>
+      {% if show_price and c.price_eur %}<span class="price">{{ c.price_eur|euro }}</span>{% endif %}
+    </div>
+  </a>
+{%- endmacro %}
+
+{% macro listing_tile(l) -%}
+  <a class="tile" href="{{ url_for('public.listing', listing_id=l.id) }}">
+    <div class="art">
+      <img src="{{ ('/media/' ~ l.photo_media_id) if l.photo_media_id else l.image|img('low') }}" alt="{{ l.card_name }}" loading="lazy" width="245" height="342">
+      <span class="ribbon">{{ level_badge(l.level, true) }}</span>
+    </div>
+    <div class="title">{{ l.card_name }}</div>
+    <div class="foot">
+      <span class="meta">{{ l.set_name }} · {{ l.condition }}{% if l.grade_company %} · {{ l.grade_company }} {{ l.grade }}{% endif %}</span>
+      <span class="price">{{ l.price_cents|money }}</span>
+    </div>
+  </a>
+{%- endmacro %}
+
+{% macro stars(n) -%}
+  {%- if n -%}<span class="stars" aria-label="{{ '%.1f'|format(n) }} van 5 sterren">{% for i in range(5) %}{{ '★' if i < n|round|int else '☆' }}{% endfor %}</span>{%- else -%}<span class="muted">nog geen beoordelingen</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro pager(page, pages, endpoint) -%}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Pagina's">
+    {% set args = request.args.to_dict() %}
+    {% if page > 1 %}{% set _ = args.update({'pagina': page - 1}) %}<a href="{{ url_for(endpoint, **args) }}">← Vorige</a>{% endif %}
+    <span class="cur">{{ page }} / {{ pages }}</span>
+    {% if page < pages %}{% set _ = args.update({'pagina': page + 1}) %}<a href="{{ url_for(endpoint, **args) }}">Volgende →</a>{% endif %}
+  </nav>
+  {% endif %}
+{%- endmacro %}
+
+{% macro flag_list(flags) -%}
+  {% if flags %}
+  <ul class="flags">
+    {% for f in flags %}<li class="{{ f.level }}"><span class="ic" aria-hidden="true">{{ {'danger': '!', 'warn': '?', 'info': 'i'}[f.level] }}</span><span>{{ f.text }}{% if f.other %} <a href="{{ url_for('admin.verification_detail', vid=f.other) }}">Bekijk #{{ f.other }}</a>{% endif %}</span></li>{% endfor %}
+  </ul>
+  {% else %}<p class="muted">Geen signalen gevonden.</p>{% endif %}
+{%- endmacro %}
+
+{% macro line_chart(points, label, unit='€') -%}
+  {% if points|length >= 2 %}
+  <div class="chart" data-chart='{{ points|tojson }}' data-label="{{ label }}" data-unit="{{ unit }}" role="img" aria-label="{{ label }}"></div>
+  <details class="table-view"><summary>Toon als tabel</summary>
+    <table class="table"><thead><tr><th>Datum</th><th class="num">{{ label }}</th></tr></thead><tbody>
+      {% for p in points %}<tr><td>{{ p.day }}</td><td class="num">{{ p.value|euro }}</td></tr>{% endfor %}
+    </tbody></table>
+  </details>
+  {% else %}
+  <div class="chart-empty">Nog te weinig gegevens voor een grafiek. Elke dag komt er een meetpunt bij.</div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro empty(title, text, href=None, cta=None) -%}
+  <div class="empty"><h3>{{ title }}</h3><p>{{ text }}</p>{% if href %}<a class="btn btn-primary" href="{{ href }}">{{ cta }}</a>{% endif %}</div>
+{%- endmacro %}

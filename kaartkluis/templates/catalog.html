@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Kaarten{% if request.args.q %}: {{ request.args.q }}{% endif %}{% endblock %}
+{% block content %}
+<div class="row between" style="margin-bottom:14px">
+  <div>
+    <h1 style="margin:0">Alle kaarten</h1>
+    <p class="muted" style="margin:4px 0 0">{{ '{:,}'.format(total).replace(',', '.') }} resultaten · catalogus van {{ '{:,}'.format(stats.cards).replace(',', '.') }} kaarten</p>
+  </div>
+  {% if user %}<a class="btn" href="{{ url_for('collection.scan') }}">Kaart scannen</a>{% endif %}
+</div>
+<form class="filters" method="get">
+  <div class="field" style="flex:2"><label for="q">Zoeken</label><input id="q" type="search" name="q" value="{{ request.args.q or '' }}" placeholder="Naam, set, illustrator of nummer (4/102)"></div>
+  <div class="field"><label for="set">Set</label><select id="set" name="set"><option value="">Alle sets</option>{% for s in sets %}<option value="{{ s.id }}" {{ 'selected' if request.args.set == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="soort">Soort</label><select id="soort" name="soort"><option value="">Alles</option>{% for k, v in CATEGORIES.items() %}<option value="{{ k }}" {{ 'selected' if request.args.soort == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="type">Type</label><select id="type" name="type"><option value="">Alle types</option>{% for k, v in TYPES.items() %}<option value="{{ k }}" {{ 'selected' if request.args.type == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="zeldzaamheid">Zeldzaamheid</label><select id="zeldzaamheid" name="zeldzaamheid"><option value="">Alle</option>{% for r in rarities %}<option {{ 'selected' if request.args.zeldzaamheid == r }}>{{ r }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="sorteer">Sorteren</label><select id="sorteer" name="sorteer">{% for k, v in sorts.items() %}<option value="{{ k }}" {{ 'selected' if request.args.sorteer == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <button class="btn btn-primary" type="submit">Toon</button>
+</form>
+{% if rows %}
+  <div class="card-grid">{% for c in rows %}{{ m.card_tile(c, owned.get(c.id, 0)) }}{% endfor %}</div>
+  {{ m.pager(page, pages, 'public.cards') }}
+{% else %}
+  {{ m.empty('Niets gevonden', 'Probeer een andere naam, of zoek op nummer zoals 4/102.') }}
+{% endif %}
+{% endblock %}

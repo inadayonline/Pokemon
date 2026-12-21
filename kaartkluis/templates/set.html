@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('public.sets') }}">Sets</a> / {{ s.serie_name }}</div>
+<div class="set-header">
+  {% if s.logo %}<img src="{{ s.logo }}.webp" alt="">{% endif %}
+  <div class="grow">
+    <h1 style="margin-bottom:6px">{{ s.name }}</h1>
+    <div class="kv-strip">
+      <span>Uitgebracht <b>{{ s.release_date or '?' }}</b></span>
+      <span><b>{{ s.n_cards }}</b> kaarten ({{ s.official }} officieel)</span>
+      {% if s.abbreviation %}<span>Code <b>{{ s.abbreviation }}</b></span>{% endif %}
+      <span>Waarde complete set <b>{{ value|euro }}</b></span>
+      {% if s.legal_standard %}<span class="badge ok">Standard-legaal</span>{% elif s.legal_expanded %}<span class="badge info">Expanded-legaal</span>{% endif %}
+    </div>
+  </div>
+  {% if user %}
+  <div class="stat" style="min-width:220px">
+    <div class="k">Jouw voortgang</div>
+    <div class="v">{{ have }} / {{ rows|length }}</div>
+    <div class="bar {{ 'holo' if have >= rows|length }}"><span style="width:{{ (100 * have / (rows|length or 1))|round(1) }}%"></span></div>
+  </div>
+  {% endif %}
+</div>
+{% if user %}
+<div class="tabs" data-filter-tabs>
+  <a href="#" class="active" data-show="all">Alles</a>
+  <a href="#" data-show="have">Heb ik</a>
+  <a href="#" data-show="missing">Mis ik nog</a>
+</div>
+{% endif %}
+<div class="card-grid">
+  {% for c in rows %}
+    {% set n = owned.get(c.id, 0) %}
+    <div data-owned="{{ 'have' if n else 'missing' }}">{{ m.card_tile(c, n if n else (-1 if user else 0)) }}</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ item.card_name }} · mijn exemplaar{% endblock %}
+{% set own = user.id == item.user_id %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('collection.overview') }}">Mijn verzameling</a> / {{ item.card_name }}</div>
+{% if not own %}<div class="note warn" style="margin-bottom:14px">Je bekijkt dit exemplaar als moderator.</div>{% endif %}
+<div class="card-detail">
+  <div class="stack">
+    {% if photos %}
+      <div class="media-compare" style="grid-template-columns:1fr 1fr">
+        {% for p in photos %}<figure><img src="{{ url_for('public.media', media_id=p.id) }}" alt="Eigen foto {{ p.kind }}"><figcaption>{{ 'Voorkant' if p.kind == 'front' else 'Achterkant' }} (eigen foto)</figcaption></figure>{% endfor %}
+      </div>
+    {% endif %}
+    <div class="card-art" style="position:static"><img src="{{ item.image|img('high') }}" alt="Officiële afbeelding van {{ item.card_name }}"></div>
+  </div>
+
+  <div class="stack">
+    <div>
+      <h1 style="margin-bottom:6px">{{ item.card_name }}</h1>
+      <div class="kv-strip"><span><a href="{{ url_for('public.card', card_id=item.card_id) }}">{{ item.set_name }} · {{ item.local_id }}/{{ item.set_official }}</a></span>{% if item.rarity %}<span>{{ item.rarity }}</span>{% endif %}</div>
+    </div>
+
+    <div class="cols-2">
+      <div class="panel">
+        <h2>Dit exemplaar</h2>
+        <dl class="dl">
+          <dt>Aantal</dt><dd>{{ item.quantity }}</dd>
+          <dt>Variant</dt><dd>{{ cfg.VARIANTS.get(item.variant) }}</dd>
+          <dt>Staat</dt><dd>{{ cfg.CONDITIONS.get(item.condition) }}</dd>
+          <dt>Taal</dt><dd>{{ cfg.LANGUAGES.get(item.language) }}</dd>
+          {% if item.grade_company %}<dt>Grading</dt><dd>{{ item.grade_company }} {{ item.grade }} · cert <a href="{{ grading_lookup(item.grade_company, item.cert_number) }}" rel="noopener" target="_blank">{{ item.cert_number }}</a></dd>{% endif %}
+          <dt>Marktwaarde</dt><dd>{{ value|money if value else 'onbekend' }}</dd>
+          {% if item.purchase_cents %}<dt>Aankoopprijs</dt><dd>{{ item.purchase_cents|money }}</dd>{% endif %}
+          {% if item.notes %}<dt>Notitie</dt><dd>{{ item.notes }}</dd>{% endif %}
+        </dl>
+        {% if own %}
+        <div class="row" style="margin-top:16px">
+          <a class="btn btn-sm" href="{{ url_for('collection.edit', item_id=item.id) }}">Bewerken</a>
+          {% if not item.listing_id and not in_sale and not item.open_verification %}
+          <form method="post" action="{{ url_for('collection.delete', item_id=item.id) }}" data-confirm="Dit exemplaar uit je verzameling verwijderen?">{{ m.csrf() }}<button class="btn btn-sm btn-danger">Verwijderen</button></form>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h2>Verificatie</h2>
+        <p>{{ m.level_badge(item.level) }}</p>
+        <p class="small muted">{{ level_of(item).name }}.
+          {% if item.level == 0 %}Verifieer deze kaart om hem vanaf {{ 2000|money }} te kunnen verkopen, en zodat kopers je meer vertrouwen.
+          {% elif item.level < 3 %}Een gegradeerde kaart kun je naar niveau 3 brengen door het certificaat te koppelen.{% endif %}</p>
+        {% if own %}
+          {% if item.open_verification %}
+            <div class="note">Je verificatie {{ VERIFICATION_LABELS.get(item.open_verification, item.open_verification) }}. Je krijgt een melding zodra hij beoordeeld is.</div>
+          {% elif item.listing_id or in_sale %}
+            <div class="note">Deze kaart staat te koop of wordt verkocht. Verifiëren kan weer als de verkoop is afgerond of je de advertentie intrekt.</div>
+          {% elif item.level < 4 %}
+            <a class="btn btn-primary" href="{{ url_for('collection.verify_choose', item_id=item.id) }}">{{ 'Opnieuw of hoger verifiëren' if item.level else 'Nu verifiëren' }}</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-head"><h2 style="margin:0">Verkopen</h2></div>
+      {% if listing %}
+        <p>Staat te koop voor <b>{{ listing.price_cents|money }}</b>{% if listing.status == 'reserved' %} · <span class="badge warn">gereserveerd</span>{% endif %}.</p>
+        <div class="row"><a class="btn btn-sm" href="{{ url_for('public.listing', listing_id=listing.id) }}">Bekijk advertentie</a>
+          {% if listing.status == 'active' and own %}<form method="post" action="{{ url_for('market.withdraw', listing_id=listing.id) }}" data-confirm="Advertentie intrekken?">{{ m.csrf() }}<button class="btn btn-sm btn-danger">Intrekken</button></form>{% endif %}</div>
+      {% elif in_sale %}
+        <p>Deze kaart is verkocht en wordt afgehandeld. Zie <a href="{{ url_for('market.sales') }}">Verkopen</a>.</p>
+      {% elif own and not item.open_verification %}
+        <p class="muted small">Zet dit exemplaar te koop op de markt. Het geld staat vast tot de koper de kaart heeft.</p>
+        <a class="btn" href="{{ url_for('market.sell', item_id=item.id) }}">Te koop zetten</a>
+      {% else %}
+        <p class="muted small">Te koop zetten kan als de verificatie is afgerond.</p>
+      {% endif %}
+    </div>
+
+    {% if verifications %}
+    <div class="panel">
+      <h2>Verificaties</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>#</th><th>Soort</th><th>Ingediend</th><th>Status</th><th>Resultaat</th></tr></thead>
+        <tbody>
+        {% for v in verifications %}
+          <tr>
+            <td class="mono">{% if is_staff %}<a href="{{ url_for('admin.verification_detail', vid=v.id) }}">{{ v.id }}</a>{% else %}{{ v.id }}{% endif %}</td>
+            <td>{{ 'Gegradeerd' if v.kind == 'graded' else "Foto's en video" }}</td>
+            <td>{{ v.submitted_at|datetime if v.submitted_at else '–' }}</td>
+            <td><span class="badge {{ {'approved': 'ok', 'rejected': 'danger', 'pending': 'warn', 'analyzing': 'info'}.get(v.status, '') }}">{{ VERIFICATION_LABELS.get(v.status, v.status) }}</span></td>
+            <td class="small">{% if v.granted_level is not none and v.status == 'approved' %}Niveau {{ v.granted_level }}{% endif %}{% if v.review_note %} · {{ v.review_note }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+      <h2>Geschiedenis</h2>
+      <ul class="timeline">
+        {% for e in events %}<li><b>{{ e.event }}</b>{% if e.detail %} <span class="muted">· {{ e.detail }}</span>{% endif %}<div class="when">{{ e.created_at|datetime }}</div></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

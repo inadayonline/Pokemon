@@ -1,0 +1,5 @@
+# KaartKluis · Python 3.12+ (lokaal getest met 3.14)
+Flask>=3.1,<4
+Pillow>=11
+anthropic>=2,<3
+# Live (achter nginx): gunicorn>=23

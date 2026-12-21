@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Verificaties · beheer{% endblock %}
+{% block content %}
+<h1>Verificaties</h1>
+{% include "admin/_nav.html" %}
+<div class="tabs">
+  {% for k, v in [('pending', 'Te beoordelen'), ('analyzing', 'In analyse'), ('approved', 'Goedgekeurd'), ('rejected', 'Afgewezen'), ('alle', 'Alle')] %}
+  <a href="{{ url_for('admin.verifications', status=k) }}" class="{{ 'active' if status == k }}">{{ v }}</a>
+  {% endfor %}
+</div>
+{% if rows %}
+<div class="panel"><div class="table-wrap"><table class="table">
+  <thead><tr><th>#</th><th></th><th>Kaart</th><th>Soort</th><th>Gebruiker</th><th>Ingediend</th><th>AI</th><th>Signalen</th><th></th></tr></thead>
+  <tbody>
+  {% for v in rows %}
+    {% set flags = parse_flags(v.flags) %}
+    <tr>
+      <td class="mono">{{ v.id }}</td>
+      <td><img class="thumb" src="{{ v.image|img('low') }}" alt=""></td>
+      <td><b>{{ v.card_name }}</b><div class="small muted">{{ v.set_name }} · {{ v.local_id }}</div></td>
+      <td>{{ 'Gegradeerd' if v.kind == 'graded' else 'Foto' }}{% if v.cert_company %}<div class="small muted">{{ v.cert_company }} {{ v.cert_number }}</div>{% endif %}</td>
+      <td>@{{ v.username }}</td>
+      <td class="small">{{ v.submitted_at|ago if v.submitted_at else '–' }}</td>
+      <td>{% if v.ai_verdict %}<span class="badge {{ {'looks_genuine': 'ok', 'suspicious': 'warn', 'likely_fake': 'danger'}.get(v.ai_verdict, '') }}">{{ v.ai_score }}/100</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+      <td>{% set d = flags|selectattr('level', 'equalto', 'danger')|list|length %}{% set w = flags|selectattr('level', 'equalto', 'warn')|list|length %}
+        {% if d %}<span class="badge danger">{{ d }} rood</span>{% endif %} {% if w %}<span class="badge warn">{{ w }} oranje</span>{% endif %}{% if not d and not w %}<span class="muted small">geen</span>{% endif %}</td>
+      <td><a class="btn btn-sm {{ 'btn-primary' if v.status == 'pending' }}" href="{{ url_for('admin.verification_detail', vid=v.id) }}">{{ 'Beoordelen' if v.status == 'pending' else 'Bekijk' }}</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}
+  {{ m.empty('Niets te doen', 'Er staan geen verificaties in deze lijst.') }}
+{% endif %}
+{% endblock %}

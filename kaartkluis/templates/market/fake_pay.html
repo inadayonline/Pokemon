@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Testbetaling{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:520px;margin:30px auto;text-align:center">
+  <span class="badge warn">Testomgeving · er gaat geen echt geld om</span>
+  <h1 style="margin-top:14px">Testbetaling</h1>
+  <p>Bestelling <b>{{ order.number }}</b><br><span style="font-size:2rem;font-weight:800" class="num">{{ order.total_cents|money }}</span></p>
+  <p class="small muted">Live kom je hier op de betaalpagina van Mollie. Kies hieronder wat er met de betaling gebeurt.</p>
+  <form method="post" class="stack">
+    {{ m.csrf() }}
+    <button class="btn btn-ok btn-block" name="status" value="paid">Betaling gelukt</button>
+    <div class="row" style="justify-content:center">
+      <button class="btn btn-sm" name="status" value="failed">Mislukt</button>
+      <button class="btn btn-sm" name="status" value="canceled">Geannuleerd</button>
+      <button class="btn btn-sm" name="status" value="expired">Verlopen</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

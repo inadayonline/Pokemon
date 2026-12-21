@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Voorwaarden{% endblock %}
+{% block content %}
+<div class="prose">
+  <h1>Voorwaarden</h1>
+  <div class="note warn">Concept. Laat deze voorwaarden vóór livegang controleren door een jurist (zie de actielijst in ONTWIKKELLOG.md).</div>
+  <h2>1. Wie we zijn</h2>
+  <p>KaartKluis is een online platform waarop verzamelaars hun Pokémon-ruilkaarten kunnen beheren, laten verifiëren en aan elkaar verkopen. KaartKluis is zelf geen verkoper van de aangeboden kaarten, tenzij uitdrukkelijk anders vermeld.</p>
+  <h2>2. Account</h2>
+  <ul><li>Je moet 16 jaar of ouder zijn om een account te maken, en 18 jaar of ouder om te verkopen.</li>
+    <li>Je bent verantwoordelijk voor alles wat via je account gebeurt. Deel je wachtwoord met niemand.</li>
+    <li>We kunnen een account blokkeren bij fraude, namaak of misbruik.</li></ul>
+  <h2>3. Verificatie</h2>
+  <ul><li>Een verificatieniveau beschrijft welke controles we hebben uitgevoerd. Het is geen garantie dat een kaart echt is, behalve bij niveau 4 (fysiek gecontroleerd) binnen een verkoop via KaartKluis.</li>
+    <li>Je mag alleen kaarten laten verifiëren die je zelf in bezit hebt. Het gebruiken van foto's van anderen is niet toegestaan.</li>
+    <li>Foto's en video's die je voor verificatie maakt, bewaren we om fraude te kunnen onderzoeken (zie de privacyverklaring).</li></ul>
+  <h2>4. Kopen en verkopen</h2>
+  <ul><li>De verkoper verstuurt binnen 3 werkdagen na betaling, met track &amp; trace.</li>
+    <li>Het aankoopbedrag staat vast tot de koper de ontvangst bevestigt, of tot {{ cfg.AUTO_COMPLETE_DAYS }} dagen na verzending zonder melding.</li>
+    <li>Bij een geschil beslist KaartKluis na onderzoek. Is de kaart niet echt of niet zoals beschreven, dan betalen we de koper terug.</li>
+    <li>Kaarten die bij de fysieke controle worden afgekeurd, sturen we op kosten van de verkoper terug. Bij herhaalde namaak blokkeren we het account.</li>
+    <li>De commissie is {{ cfg.COMMISSION_PCT|round(1) }}% van de kaartprijs en wordt ingehouden bij de uitbetaling.</li></ul>
+  <h2>5. Aansprakelijkheid</h2>
+  <p>Prijsinformatie is afkomstig van derden (Cardmarket, TCGplayer via TCGdex) en dient alleen ter indicatie.</p>
+</div>
+{% endblock %}

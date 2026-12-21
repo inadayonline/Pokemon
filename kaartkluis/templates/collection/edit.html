@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Bewerken · {{ item.card_name }}{% endblock %}
+{% set locked = item.level > 0 or item.listing_id or item.open_verification %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('collection.overview') }}">Mijn verzameling</a> / <a href="{{ url_for('collection.item', item_id=item.id) }}">{{ item.card_name }}</a> / Bewerken</div>
+<div class="panel" style="max-width:640px">
+  <h1 style="font-size:1.5rem">{{ item.card_name }} bewerken</h1>
+  {% if item.level > 0 %}<div class="note warn" style="margin-bottom:14px">Dit exemplaar is geverifieerd. Als je de variant wijzigt, vervalt de verificatie.</div>{% endif %}
+  <form method="post">
+    {{ m.csrf() }}
+    <div class="form-grid">
+      <div class="field"><label for="variant">Variant</label><select id="variant" name="variant">{% for k, v in cfg.VARIANTS.items() %}<option value="{{ k }}" {{ 'selected' if k == item.variant }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="condition">Staat</label><select id="condition" name="condition">{% for k, v in cfg.CONDITIONS.items() %}<option value="{{ k }}" {{ 'selected' if k == item.condition }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="language">Taal</label><select id="language" name="language">{% for k, v in cfg.LANGUAGES.items() %}<option value="{{ k }}" {{ 'selected' if k == item.language }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="quantity">Aantal</label><input id="quantity" type="number" name="quantity" min="1" max="999" value="{{ item.quantity }}" {{ 'readonly' if locked }}>
+        {% if locked %}<div class="hint">Vast op 1: geverifieerd, te koop of in controle.</div>{% endif %}</div>
+      <div class="field"><label for="purchase">Aankoopprijs</label><input id="purchase" name="purchase" inputmode="decimal" value="{{ '%.2f'|format(item.purchase_cents / 100) if item.purchase_cents else '' }}"></div>
+    </div>
+    <div class="field"><label for="notes">Notitie (alleen voor jou)</label><textarea id="notes" name="notes" maxlength="500">{{ item.notes }}</textarea></div>
+    <div class="row"><button class="btn btn-primary">Opslaan</button><a class="btn btn-ghost" href="{{ url_for('collection.item', item_id=item.id) }}">Annuleren</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<h1>Account</h1>
+<div class="cols">
+  <div class="panel">
+    <h2>Profiel</h2>
+    <form method="post">
+      {{ m.csrf() }}<input type="hidden" name="action" value="profile">
+      <dl class="dl" style="margin-bottom:14px"><dt>Gebruikersnaam</dt><dd>@{{ user.username }}</dd><dt>E-mail</dt><dd>{{ user.email }}</dd><dt>Rol</dt><dd>{{ {'user': 'Verzamelaar', 'moderator': 'Moderator', 'admin': 'Beheerder'}[user.role] }}</dd></dl>
+      <div class="field"><label for="city">Woonplaats (optioneel)</label><input id="city" name="city" value="{{ user.city }}" maxlength="60"></div>
+      <div class="field"><label for="bio">Over jou (optioneel)</label><textarea id="bio" name="bio" maxlength="500">{{ user.bio }}</textarea></div>
+      <div class="field"><label class="check"><input type="checkbox" name="public_profile" {{ 'checked' if user.public_profile }}> Openbaar profiel met vitrine van mijn geverifieerde kaarten</label></div>
+      <button class="btn btn-primary">Opslaan</button>
+      <a class="btn btn-ghost" href="{{ url_for('public.profile', username=user.username) }}">Bekijk profiel</a>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Identiteit (voor verkopers)</h2>
+    <p class="muted">Vanaf {{ cfg.KYC_REQUIRED_FROM_CENTS|money }} per kaart moet je identiteit geverifieerd zijn. Zo weten kopers dat er een echt persoon achter een account zit.</p>
+    <p>Status: {% if user.kyc_status == 'verified' %}<span class="badge ok">Geverifieerd</span>{% elif user.kyc_status == 'pending' %}<span class="badge warn">In behandeling</span>{% elif user.kyc_status == 'rejected' %}<span class="badge danger">Niet gelukt</span>{% else %}<span class="badge">Niet geverifieerd</span>{% endif %}</p>
+    {% if user.kyc_status in ('none', 'rejected') %}
+    <form method="post">{{ m.csrf() }}<input type="hidden" name="action" value="kyc"><button class="btn">Identiteit laten verifiëren</button></form>
+    <p class="small muted" style="margin-top:10px">In deze lokale versie keurt een beheerder de aanvraag goed. Live loopt dit via de verkopers-onboarding van Mollie Connect (ID-check en bankrekening), zodat wij geen ID-documenten opslaan.</p>
+    {% endif %}
+  </div>
+  <div class="panel">
+    <h2>Wachtwoord wijzigen</h2>
+    <form method="post">
+      {{ m.csrf() }}<input type="hidden" name="action" value="password">
+      <div class="field"><label for="current">Huidig wachtwoord</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="new">Nieuw wachtwoord</label><input id="new" name="new" type="password" minlength="10" autocomplete="new-password" required></div>
+      <div class="field"><label for="new2">Nog een keer</label><input id="new2" name="new2" type="password" minlength="10" autocomplete="new-password" required></div>
+      <button class="btn">Wijzigen</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

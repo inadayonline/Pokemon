@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Kaart scannen{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('collection.overview') }}">Mijn verzameling</a> / Scannen</div>
+<h1>Kaart scannen</h1>
+<p class="muted" style="max-width:680px">Houd een kaart voor de camera of kies een foto. We lezen de naam en het nummer af en zoeken de kaart in de catalogus. Daarna voeg je hem met één klik toe.</p>
+{% if not ai_available %}
+  <div class="note warn" style="margin:16px 0">De AI-scan is niet ingesteld op deze server. <a href="{{ url_for('public.cards') }}">Zoek de kaart op naam of nummer</a>; dat werkt net zo snel als je het nummer onderaan de kaart intypt (bijv. <span class="mono">4/102</span>).</div>
+{% endif %}
+<div class="capture" data-scan data-url="{{ url_for('collection.api_scan') }}" data-add-url="{{ url_for('collection.add') }}" data-csrf="{{ csrf_token() }}">
+  <div class="stack">
+    <div class="viewfinder">
+      <video playsinline muted autoplay></video>
+      <div class="guide" aria-hidden="true"></div>
+      <div data-placeholder style="position:absolute;text-align:center;padding:20px">Camera staat uit</div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn btn-primary" data-start {{ 'disabled' if not ai_available }}>Camera starten</button>
+      <button type="button" class="btn" data-snap disabled>Scan deze kaart</button>
+      <label class="btn" style="margin:0">Foto kiezen<input type="file" accept="image/*" data-file hidden {{ 'disabled' if not ai_available }}></label>
+    </div>
+    <p class="small muted" data-status role="status"></p>
+  </div>
+  <div class="stack">
+    <div class="panel">
+      <h3>Gevonden</h3>
+      <div data-ident class="small muted">Nog niets gescand.</div>
+      <div data-results class="stack" style="margin-top:12px"></div>
+    </div>
+    <div class="panel flat">
+      <h3>Toevoegen als</h3>
+      <div class="form-grid">
+        <div class="field"><label for="s-condition">Staat</label><select id="s-condition" data-opt="condition">{% for k, v in cfg.CONDITIONS.items() %}<option value="{{ k }}" {{ 'selected' if k == 'NM' }}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="s-variant">Variant</label><select id="s-variant" data-opt="variant">{% for k, v in cfg.VARIANTS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="s-language">Taal</label><select id="s-language" data-opt="language">{% for k, v in cfg.LANGUAGES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/scan.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Meldingen · beheer{% endblock %}
+{% block content %}
+<h1>Meldingen van gebruikers</h1>
+{% include "admin/_nav.html" %}
+{% if rows %}
+<div class="panel"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Wanneer</th><th>Van</th><th>Over</th><th>Reden</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="small">{{ r.created_at|ago }}</td><td>@{{ r.username }}</td>
+      <td><a href="{{ report_link(r.target_type, r.target_id) }}">{{ r.target_type }} #{{ r.target_id }}</a></td>
+      <td>{{ r.reason }}</td>
+      <td>{% if r.status == 'open' %}<form method="post" action="{{ url_for('admin.report_close', report_id=r.id) }}" class="row" style="gap:4px">{{ m.csrf() }}<input name="note" placeholder="Afhandeling" style="width:160px"><button class="btn btn-sm">Sluiten</button></form>{% else %}<span class="small muted">gesloten{% if r.note %}: {{ r.note }}{% endif %}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}
+  {{ m.empty('Geen meldingen', 'Gebruikers kunnen advertenties melden die niet kloppen.') }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Bestellingen · beheer{% endblock %}
+{% block content %}
+<h1>Bestellingen</h1>
+{% include "admin/_nav.html" %}
+{% if rows %}
+<div class="panel"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Nummer</th><th>Koper</th><th>Datum</th><th>Betaling</th><th>Status</th><th class="num">Totaal</th><th></th></tr></thead>
+  <tbody>
+  {% for o in rows %}
+    <tr>
+      <td class="mono">{{ o.number }}</td><td>@{{ o.username }}</td><td class="small">{{ o.created_at|datetime }}</td>
+      <td class="small">{{ o.provider }}{% if o.payment_id %} · <span class="mono">{{ o.payment_id }}</span>{% endif %}</td>
+      <td>{{ ORDER_LABELS.get(o.status, o.status) }}{% if o.conflict == 1 %} <span class="badge danger">conflict</span>{% elif o.conflict == 2 %} <span class="badge info">opgelost</span>{% endif %}</td>
+      <td class="num">{{ o.total_cents|money }}</td>
+      <td>{% if o.conflict == 1 and o.status == 'paid' %}
+        <form method="post" action="{{ url_for('admin.order_refund', order_id=o.id) }}" class="row" data-confirm="Alles terugbetalen?">{{ m.csrf() }}<input name="note" placeholder="Reden" style="width:140px"><button class="btn btn-sm btn-danger">Terugbetalen</button></form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+<p class="small muted" style="margin-top:10px">Conflict: de betaling kwam binnen nadat de reservering was verlopen en de kaart al aan iemand anders was verkocht. Betaal deze koper terug.</p>
+{% else %}
+  {{ m.empty('Nog geen bestellingen', '') }}
+{% endif %}
+{% endblock %}

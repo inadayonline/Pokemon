@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ l.card_name }} te koop · {{ l.price_cents|money }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('public.marketplace') }}">Markt</a> / <a href="{{ url_for('public.card', card_id=l.card_id) }}">{{ l.card_name }}</a></div>
+<div class="cols-main">
+  <div class="stack">
+    <div class="media-compare">
+      {% for p in photos %}
+        <figure><img src="{{ url_for('public.media', media_id=p.id) }}" alt="Foto van de {{ 'voorkant' if p.kind == 'front' else 'achterkant' }}"><figcaption>Eigen foto · {{ 'voorkant' if p.kind == 'front' else 'achterkant' }} (bij verificatie)</figcaption></figure>
+      {% endfor %}
+      <figure><img src="{{ l.image|img('high') }}" alt="Officiële afbeelding"><figcaption>Officiële afbeelding ter vergelijking</figcaption></figure>
+    </div>
+    {% if not photos %}<div class="note warn">Deze kaart is (nog) niet met foto's geverifieerd. Je ziet alleen de officiële afbeelding.</div>{% endif %}
+    <div class="panel">
+      <h2>Herkomst van dit exemplaar</h2>
+      <p class="small muted">Alles wat er met deze kaart op KaartKluis is gebeurd. Deze geschiedenis reist mee naar de nieuwe eigenaar.</p>
+      <ul class="timeline">
+        {% for e in events %}<li><b>{{ e.event }}</b>{% if e.detail %} <span class="muted">· {{ e.detail }}</span>{% endif %}<div class="when">{{ e.created_at|datetime }}</div></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <aside class="stack">
+    <div class="panel">
+      <h1 style="font-size:1.5rem;margin-bottom:4px">{{ l.card_name }}</h1>
+      <div class="muted">{{ l.set_name }} · {{ l.local_id }}/{{ l.set_official }}</div>
+      <div style="font-size:2rem;font-weight:800;margin:14px 0 4px" class="num">{{ l.price_cents|money }}</div>
+      {% if l.price_eur %}<div class="small muted">Marktwaarde (Cardmarket): {{ l.price_eur|euro }}</div>{% endif %}
+      <div style="margin:14px 0">{{ m.level_badge(l.level) }}</div>
+      <dl class="dl">
+        <dt>Variant</dt><dd>{{ cfg.VARIANTS.get(l.variant) }}</dd>
+        <dt>Staat</dt><dd>{{ cfg.CONDITIONS.get(l.condition) }}</dd>
+        <dt>Taal</dt><dd>{{ cfg.LANGUAGES.get(l.language) }}</dd>
+        {% if l.grade_company %}<dt>Grading</dt><dd>{{ l.grade_company }} {{ l.grade }}</dd>{% endif %}
+      </dl>
+      {% if l.description %}<p style="margin-top:14px">{{ l.description }}</p>{% endif %}
+      <hr>
+      {% if l.status != 'active' %}
+        <div class="note">Deze kaart is {{ 'gereserveerd' if l.status == 'reserved' else 'niet meer beschikbaar' }}.</div>
+      {% elif user and user.id == l.seller_id %}
+        <div class="note">Dit is jouw advertentie.</div>
+        <form method="post" action="{{ url_for('market.withdraw', listing_id=l.id) }}" style="margin-top:10px" data-confirm="Advertentie intrekken?">{{ m.csrf() }}<button class="btn btn-danger btn-block">Intrekken</button></form>
+      {% elif in_cart %}
+        <a class="btn btn-primary btn-block" href="{{ url_for('market.cart') }}">In je winkelwagen · afrekenen</a>
+      {% else %}
+        <form method="post" action="{{ url_for('market.cart_add', listing_id=l.id) }}">{{ m.csrf() }}<button class="btn btn-primary btn-block">In winkelwagen</button></form>
+      {% endif %}
+      <ul class="small muted" style="margin:14px 0 0;padding-left:18px">
+        <li>Geld staat vast tot jij de kaart hebt ontvangen.</li>
+        {% if hub_required %}<li><b>Gaat eerst langs ons controlecentrum</b> (verplicht vanaf € 250 bij ongegradeerde kaarten).</li>
+        {% elif hub_optional %}<li>Je kunt bij het afrekenen kiezen voor controle door ons controlecentrum.</li>{% endif %}
+        <li>Niet ontvangen of niet echt? Je krijgt je geld terug.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Verkoper</h3>
+      <div class="row between"><a href="{{ url_for('public.profile', username=l.seller_name) }}"><b>@{{ l.seller_name }}</b></a>{{ m.stars(stats.stars) }}</div>
+      <div class="small muted" style="margin-top:6px">{{ stats.sales }} afgeronde verkopen · {{ stats.n_ratings }} beoordelingen{% if l.seller_city %} · {{ l.seller_city }}{% endif %}</div>
+      {% for r in ratings %}<div class="small" style="margin-top:10px">{{ m.stars(r.stars) }} <span class="muted">@{{ r.username }}</span>{% if r.comment %}<div>{{ r.comment }}</div>{% endif %}</div>{% endfor %}
+    </div>
+    {% if user and user.id != l.seller_id %}
+    <details class="panel flat">
+      <summary class="small muted">Iets niet in orde? Meld deze advertentie</summary>
+      <form method="post" action="{{ url_for('market.report') }}" style="margin-top:10px">
+        {{ m.csrf() }}<input type="hidden" name="target_type" value="listing"><input type="hidden" name="target_id" value="{{ l.id }}"><input type="hidden" name="next" value="{{ request.path }}">
+        <textarea name="reason" placeholder="Wat is er aan de hand?" required minlength="5"></textarea>
+        <button class="btn btn-sm" style="margin-top:8px">Melden</button>
+      </form>
+    </details>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

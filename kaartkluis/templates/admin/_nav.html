@@ -1,0 +1,14 @@
+{% set ep = request.endpoint or '' %}
+<nav class="tabs admin-nav" aria-label="Beheer">
+  <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if ep == 'admin.dashboard' }}">Overzicht</a>
+  <a href="{{ url_for('admin.verifications') }}" class="{{ 'active' if ep.startswith('admin.verification') }}">Verificaties</a>
+  <a href="{{ url_for('admin.reports') }}" class="{{ 'active' if ep == 'admin.reports' }}">Meldingen</a>
+  {% if is_admin %}
+  <a href="{{ url_for('admin.hub') }}" class="{{ 'active' if ep == 'admin.hub' }}">Controlecentrum</a>
+  <a href="{{ url_for('admin.disputes') }}" class="{{ 'active' if ep == 'admin.disputes' }}">Geschillen</a>
+  <a href="{{ url_for('admin.payouts') }}" class="{{ 'active' if ep == 'admin.payouts' }}">Uitbetalingen</a>
+  <a href="{{ url_for('admin.orders') }}" class="{{ 'active' if ep == 'admin.orders' }}">Bestellingen</a>
+  <a href="{{ url_for('admin.users') }}" class="{{ 'active' if ep == 'admin.users' }}">Gebruikers</a>
+  <a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if ep == 'admin.audit_log' }}">Logboek</a>
+  {% endif %}
+</nav>

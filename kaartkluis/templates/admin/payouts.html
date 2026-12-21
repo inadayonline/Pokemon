@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Uitbetalingen · beheer{% endblock %}
+{% block content %}
+<h1>Uitbetalingen</h1>
+{% include "admin/_nav.html" %}
+<div class="note small" style="margin-bottom:16px">Lokaal markeer je uitbetalingen met de hand. Live doet Mollie Connect dit automatisch: bij afronding geven we de vastgezette betaling vrij aan de verkoper (zie docs/LIVEGANG.md).</div>
+{% if rows %}
+<div class="panel"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Bestelling</th><th>Verkoper</th><th>Afgerond</th><th class="num">Kaarten</th><th class="num">Commissie</th><th class="num">Uit te betalen</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for s in rows %}
+    <tr>
+      <td>{{ s.number }}</td><td>@{{ s.seller_name }}</td><td class="small">{{ s.completed_at|date if s.completed_at else '–' }}</td>
+      <td class="num">{{ s.subtotal_cents|money }}</td><td class="num">{{ s.commission_cents|money }}</td><td class="num"><b>{{ s.payout_cents|money }}</b></td>
+      <td>{{ PAYOUT_LABELS.get(s.payout_status) }}</td>
+      <td>{% if s.payout_status == 'pending' %}<form method="post" action="{{ url_for('admin.payout', shipment_id=s.id) }}" data-confirm="Gemarkeerd als uitbetaald?">{{ m.csrf() }}<button class="btn btn-sm">Uitbetaald</button></form>{% else %}<span class="small muted">{{ s.paid_out_at|date }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}
+  {{ m.empty('Niets uit te betalen', 'Afgeronde verkopen verschijnen hier.') }}
+{% endif %}
+{% endblock %}

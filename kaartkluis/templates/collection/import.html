@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Verzameling importeren{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('collection.overview') }}">Mijn verzameling</a> / Importeren</div>
+<h1>Verzameling importeren</h1>
+{% if report %}
+  <div class="note {{ 'ok' if not report.errors else 'warn' }}" style="margin-bottom:18px">
+    <b>{{ report.added }} kaarten toegevoegd.</b>{% if report.errors %} {{ report.errors|length }} regels overgeslagen:{% endif %}
+    {% if report.errors %}<ul class="small" style="margin:8px 0 0">{% for e in report.errors[:50] %}<li>{{ e }}</li>{% endfor %}{% if report.errors|length > 50 %}<li>…en nog {{ report.errors|length - 50 }}</li>{% endif %}</ul>{% endif %}
+  </div>
+{% endif %}
+<div class="cols-2">
+  <div class="panel">
+    <h2>Bestand of tekst</h2>
+    <form method="post" enctype="multipart/form-data">
+      {{ m.csrf() }}
+      <div class="field"><label for="file">CSV-bestand</label><input id="file" type="file" name="file" accept=".csv,text/csv,text/plain"></div>
+      <div class="field"><label for="text">…of plak hier je regels</label><textarea id="text" name="text" rows="8" class="mono" placeholder="set;nummer;aantal;staat&#10;base1;4;1;LP&#10;sv03.5;199;2;NM"></textarea></div>
+      <button class="btn btn-primary">Importeren</button>
+    </form>
+  </div>
+  <div class="panel flat">
+    <h2>Opbouw</h2>
+    <p class="small">De eerste regel bevat de kolomnamen. Komma, puntkomma of tab mag allemaal.</p>
+    <table class="table small">
+      <thead><tr><th>Kolom</th><th>Betekenis</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">card_id</td><td>TCGdex-id, bijv. <span class="mono">base1-4</span> (staat in de adresbalk van een kaart)</td></tr>
+        <tr><td class="mono">set + nummer</td><td>In plaats van card_id: set-id en kaartnummer, bijv. <span class="mono">base1</span> en <span class="mono">4</span></td></tr>
+        <tr><td class="mono">aantal</td><td>Standaard 1</td></tr>
+        <tr><td class="mono">staat</td><td>{{ cfg.CONDITIONS.keys()|join(', ') }} (standaard NM)</td></tr>
+        <tr><td class="mono">taal</td><td>{{ cfg.LANGUAGES.keys()|join(', ') }} (standaard EN)</td></tr>
+        <tr><td class="mono">variant</td><td>{{ cfg.VARIANTS.keys()|join(', ') }}</td></tr>
+        <tr><td class="mono">aankoopprijs</td><td>Optioneel, bijv. 12,50</td></tr>
+        <tr><td class="mono">notitie</td><td>Optioneel</td></tr>
+      </tbody>
+    </table>
+    <p class="small muted" style="margin-top:12px">Tip: met <a href="{{ url_for('collection.export_csv') }}">Exporteren</a> krijg je een bestand in precies dit formaat.</p>
+  </div>
+</div>
+{% endblock %}

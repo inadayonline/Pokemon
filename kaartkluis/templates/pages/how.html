@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Hoe verificatie werkt{% endblock %}
+{% block content %}
+<div class="prose">
+  <h1>Hoe we zorgen dat kaarten echt zijn</h1>
+  <p class="lead" style="font-size:1.12rem;color:var(--ink-2)">Van een foto alleen kun je nooit 100% zeker zijn dat een kaart echt is. Daarom geven we elk
+    exemplaar een <b>verificatieniveau</b>: hoe meer een kaart waard is, hoe strenger we controleren. Bij elke kaart zie je
+    precies wát er gecontroleerd is.</p>
+
+  <h2>De vier dingen die we tegenhouden</h2>
+  <ul>
+    <li><b>Namaakkaarten</b>: nagedrukte kaarten die echt lijken.</li>
+    <li><b>Nep-bezit</b>: iemand toont foto's van een kaart die hij niet heeft (bijvoorbeeld van eBay of van een andere gebruiker).</li>
+    <li><b>Ruilen na de deal</b>: een mooie kaart laten zien en een slechtere of valse versturen.</li>
+    <li><b>Valse gradingcases</b>: een nagemaakte PSA- of CGC-case met een verzonnen certificaatnummer.</li>
+  </ul>
+
+  <h2>De niveaus</h2>
+</div>
+<div class="panel prose" style="margin:12px 0 28px">
+  <div class="levels">
+    <div class="level-row"><div>{{ m.level_badge(0) }}</div><div>De kaart staat in iemands verzameling, maar is niet gecontroleerd. Prima voor je overzicht; verkopen kan tot € 20.</div></div>
+    <div class="level-row"><div>{{ m.level_badge(1) }}</div><div>De eigenaar heeft de kaart <b>live gefilmd in onze app</b>, met een willekeurige code op papier ernaast. Je kunt in de app geen bestaande foto's kiezen. We controleren of dezelfde foto al eerder is gebruikt, op KaartKluis of elders.</div></div>
+    <div class="level-row"><div>{{ m.level_badge(2) }}</div><div>Hetzelfde, plus een <b>echtheidscontrole</b>: onze AI vergelijkt de foto's met de officiële kaart (lettertype, kleuren, achterkant, holo, symbolen) en een moderator loopt een vaste checklist na. Verplicht om te verkopen vanaf € 20.</div></div>
+    <div class="level-row"><div>{{ m.level_badge(3) }}</div><div>Gegradeerde kaart: het <b>certificaatnummer is gecontroleerd</b> bij het gradingbedrijf (PSA automatisch, CGC/BGS/TAG/SGC door een moderator). Elk certificaat kan maar aan één account gekoppeld zijn. Verkoop je hem, dan gaat het certificaat mee naar de koper.</div></div>
+    <div class="level-row"><div>{{ m.level_badge(4) }}</div><div>De kaart is <b>fysiek door ons controlecentrum gegaan</b>. Dat gebeurt automatisch bij verkopen vanaf € 250 (als de kaart niet gegradeerd is), en op verzoek van de koper vanaf € 50.</div></div>
+  </div>
+</div>
+<div class="prose">
+  <h2>Kopen met kopersbescherming</h2>
+  <ol>
+    <li>Je betaalt via iDEAL, Bancontact of creditcard. Het geld gaat <b>niet</b> direct naar de verkoper.</li>
+    <li>De verkoper verstuurt met track &amp; trace, naar jou of naar ons controlecentrum.</li>
+    <li>Klopt alles? Dan bevestig je de ontvangst en wordt de verkoper uitbetaald. De kaart staat dan in jouw verzameling, inclusief de hele geschiedenis.</li>
+    <li>Klopt er iets niet? Open een geschil. Wij zoeken het uit, en is de kaart niet echt of niet zoals beschreven, dan krijg je je geld terug.</li>
+  </ol>
+  <p>Na verzending heb je {{ cfg.AUTO_COMPLETE_DAYS }} dagen om een probleem te melden; daarna ronden we de verkoop automatisch af.</p>
+
+  <h2>Wat kost het?</h2>
+  <ul>
+    <li>Een account, je verzameling en verificatie zijn <b>gratis</b>.</li>
+    <li>Verkopers betalen {{ cfg.COMMISSION_PCT|round(1) }}% commissie over de kaartprijs; die houden we in bij de uitbetaling.</li>
+    <li>Kopers betalen verzendkosten: {{ cfg.SHIPPING_STANDARD_CENTS|money }} (brievenbuspakje met track &amp; trace) of {{ cfg.SHIPPING_INSURED_CENTS|money }} (verzekerd, verplicht vanaf {{ cfg.SHIPPING_INSURED_FROM_CENTS|money }}).</li>
+    <li>Controle door ons controlecentrum: {{ cfg.HUB_FEE_CENTS|money }} per zending.</li>
+  </ul>
+
+  <h2>Eerlijk over de grenzen</h2>
+  <p>Een foto laat niet alles zien: de dikte, het karton en de lichttest controleer je alleen met de kaart in de hand.
+    Daarom noemen we niveau 1 en 2 nooit "100% echt", en laten we dure kaarten fysiek controleren. Onze AI geeft een advies;
+    een mens neemt altijd de beslissing.</p>
+</div>
+{% endblock %}

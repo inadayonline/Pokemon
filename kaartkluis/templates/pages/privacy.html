@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Privacy{% endblock %}
+{% block content %}
+<div class="prose">
+  <h1>Privacyverklaring</h1>
+  <div class="note warn">Concept. Laat deze tekst vóór livegang controleren (AVG) en vul de bedrijfsgegevens aan.</div>
+  <h2>Welke gegevens we verwerken</h2>
+  <ul>
+    <li><b>Account</b>: e-mailadres, gebruikersnaam, wachtwoord (alleen versleuteld opgeslagen), woonplaats en bio als je die invult.</li>
+    <li><b>Verzameling</b>: welke kaarten je hebt, in welke staat, en eventueel je aankoopprijs.</li>
+    <li><b>Verificatie</b>: de foto's en video's die je in de app maakt. We verwijderen locatie- en cameragegevens (EXIF) uit foto's zodra ze binnenkomen.</li>
+    <li><b>Bestellingen</b>: je naam en verzendadres; de verkoper ziet die alleen om de kaart te versturen.</li>
+    <li><b>Betalingen</b> lopen via Mollie. Wij zien geen bank- of kaartgegevens.</li>
+  </ul>
+  <h2>Wie ziet wat</h2>
+  <ul>
+    <li>Verificatievideo's zien alleen jij en onze moderators.</li>
+    <li>De foto's van een goedgekeurde verificatie zijn zichtbaar bij je advertentie en, als je profiel openbaar is, in je vitrine. Leg dus niets persoonlijks in beeld.</li>
+    <li>Je profiel kun je onder <a href="{{ url_for('account.settings') }}">Account</a> op privé zetten.</li>
+  </ul>
+  <h2>AI-analyse</h2>
+  <p>Voor de echtheidsscan en de kaartherkenning sturen we de foto van je kaart naar Anthropic (Claude). Daar wordt de foto alleen gebruikt om de vraag te beantwoorden. Het advies dat terugkomt, beoordeelt altijd een moderator.</p>
+  <h2>Bewaartermijnen</h2>
+  <p>Verificatiemateriaal bewaren we zolang de kaart in een verzameling staat, plus 2 jaar voor fraudeonderzoek. Bestelgegevens bewaren we 7 jaar (fiscale bewaarplicht).</p>
+  <h2>Je rechten</h2>
+  <p>Je kunt je gegevens inzien, laten aanpassen of laten verwijderen. Je verzameling exporteer je zelf als CSV via je verzameling.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Verzamel, verifieer en verhandel{% endblock %} · KaartKluis</title>
+  <meta name="description" content="KaartKluis: beheer je Pokémon-kaartenverzameling, laat je kaarten verifiëren en koop en verkoop veilig met kopersbescherming.">
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#main">Naar de inhoud</a>
+{% set ep = request.endpoint or '' %}
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="logo" href="{{ url_for('public.home') }}">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="32" height="32">
+      <span>Kaart<b>Kluis</b></span>
+    </a>
+    <nav class="main-nav" aria-label="Hoofdmenu">
+      <a href="{{ url_for('public.cards') }}" class="{{ 'active' if ep in ('public.cards', 'public.card') }}">Kaarten</a>
+      <a href="{{ url_for('public.sets') }}" class="{{ 'active' if ep.startswith('public.set') }}">Sets</a>
+      <a href="{{ url_for('public.marketplace') }}" class="{{ 'active' if ep in ('public.marketplace', 'public.listing') }}">Markt</a>
+      <a href="{{ url_for('public.how') }}" class="{{ 'active' if ep == 'public.how' }}">Hoe het werkt</a>
+    </nav>
+    <form class="search" action="{{ url_for('public.cards') }}" role="search">
+      <label class="visually-hidden" for="topsearch">Zoek een kaart</label>
+      <input id="topsearch" type="search" name="q" placeholder="Zoek een kaart, bijv. Charizard 4/102" autocomplete="off"
+             data-autocomplete value="{{ request.args.get('q', '') if ep == 'public.cards' else '' }}">
+      <div class="ac-list" hidden></div>
+    </form>
+    <nav class="user-nav" aria-label="Account">
+      {% if user %}
+        <a href="{{ url_for('collection.overview') }}">Verzameling</a>
+        <a href="{{ url_for('market.cart') }}" aria-label="Winkelwagen">🛒{% if counts.cart %}<span class="count">{{ counts.cart }}</span>{% endif %}</a>
+        <a href="{{ url_for('account.notifications') }}" aria-label="Meldingen">🔔{% if counts.notes %}<span class="count alert">{{ counts.notes }}</span>{% endif %}</a>
+        <details class="menu">
+          <summary><span class="avatar">{{ user.username[:1]|upper }}</span><span class="visually-hidden">Menu</span>
+            {% if is_staff and counts.queue %}<span class="count alert">{{ counts.queue }}</span>{% endif %}</summary>
+          <div class="menu-panel">
+            <a href="{{ url_for('public.profile', username=user.username) }}">Mijn profiel</a>
+            <a href="{{ url_for('collection.set_progress') }}">Setvoortgang</a>
+            <a href="{{ url_for('collection.wishlist') }}">Verlanglijst</a>
+            <a href="{{ url_for('collection.scan') }}">Kaart scannen</a>
+            <hr>
+            <a href="{{ url_for('market.purchases') }}">Aankopen</a>
+            <a href="{{ url_for('market.sales') }}">Verkopen</a>
+            <a href="{{ url_for('account.settings') }}">Account</a>
+            {% if is_staff %}<hr><a href="{{ url_for('admin.dashboard') }}">Beheer {% if counts.queue %}<span class="count alert">{{ counts.queue }}</span>{% endif %}</a>{% endif %}
+            <hr>
+            <form method="post" action="{{ url_for('account.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">Uitloggen</button>
+            </form>
+          </div>
+        </details>
+      {% else %}
+        <a href="{{ url_for('account.login') }}">Inloggen</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('account.register') }}">Account maken</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+{% if cfg.FAKE_PAYMENTS or cfg.DEV_ALLOW_FILE_UPLOAD %}
+<div class="devbar"><b>Lokale testomgeving</b> ·
+  {% if cfg.FAKE_PAYMENTS %}betalingen zijn nagebootst{% endif %}{% if cfg.FAKE_PAYMENTS and cfg.DEV_ALLOW_FILE_UPLOAD %} · {% endif %}{% if cfg.DEV_ALLOW_FILE_UPLOAD %}foto's uploaden mag (live alleen de camera){% endif %}
+  · AI-scan {{ 'aan' if ai_available else 'uit' }}</div>
+{% endif %}
+<main id="main" class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="flash flash-{{ category if category in ('success', 'error', 'info') else 'info' }}" role="status">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="row">
+      <div>
+        <a class="logo" href="{{ url_for('public.home') }}"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="26" height="26"><span>Kaart<b>Kluis</b></span></a>
+        <p class="disclaimer">KaartKluis is een onafhankelijk platform en is niet verbonden aan of goedgekeurd door Nintendo,
+          Creatures, GAME FREAK of The Pokémon Company. Pokémon en de namen van kaarten zijn handelsmerken van hun
+          eigenaren. Kaartgegevens en afbeeldingen: <a href="https://tcgdex.dev" rel="noopener">TCGdex</a>.
+          Prijzen: Cardmarket (EUR) en TCGplayer (USD), dagelijks bijgewerkt.</p>
+      </div>
+      <nav aria-label="Voettekst">
+        <a href="{{ url_for('public.how') }}">Hoe verificatie werkt</a>
+        <a href="{{ url_for('public.terms') }}">Voorwaarden</a>
+        <a href="{{ url_for('public.privacy') }}">Privacy</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

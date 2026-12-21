@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Aankopen{% endblock %}
+{% block content %}
+<h1>Mijn aankopen</h1>
+{% if pending %}
+<div class="note" style="margin-bottom:16px">
+  {% for o in pending %}<div>Bestelling <a href="{{ url_for('market.order', order_id=o.id) }}"><b>{{ o.number }}</b></a> wacht nog op betaling ({{ o.total_cents|money }}).</div>{% endfor %}
+</div>
+{% endif %}
+{% if shipments %}
+  {% for s in shipments %}
+  <div class="panel">
+    <div class="section-head">
+      <div><h3 style="margin:0">{{ s.number }} · van @{{ s.seller_name }}</h3><div class="small muted">Besteld {{ s.ordered_at|date }}{% if s.via_hub %} · via controlecentrum{% endif %}</div></div>
+      <span class="badge {{ {'completed': 'ok', 'refunded': 'info', 'disputed': 'danger', 'rejected_fake': 'danger', 'shipped': 'info'}.get(s.status, 'warn') }}">{{ SHIPMENT_LABELS.get(s.status, s.status) }}</span>
+    </div>
+    {% for l in s.lines %}
+      <div class="row" style="padding:6px 0"><img class="thumb" src="{{ l.image|img('low') }}" alt=""><div class="grow"><b>{{ l.card_name }}</b><div class="small muted">{{ l.title }}</div></div><span class="num">{{ l.price_cents|money }}</span></div>
+    {% endfor %}
+    <div class="kv-strip" style="margin:10px 0">
+      {% if s.tracking %}<span>Track &amp; trace: <b>{{ s.carrier }} {{ s.tracking }}</b></span>{% endif %}
+      {% if s.hub_tracking %}<span>Doorgestuurd door controlecentrum: <b>{{ s.hub_tracking }}</b></span>{% endif %}
+      {% if s.hub_result == 'authenticated' %}<span class="badge lvl-4">Fysiek gecontroleerd</span>{% endif %}
+      {% if s.hub_note %}<span>{{ s.hub_note }}</span>{% endif %}
+    </div>
+
+    {% if s.open_dispute %}
+      <div class="note warn">Je geschil is in behandeling. Het geld blijft vaststaan tot we het hebben uitgezocht.</div>
+    {% endif %}
+    {% if s.status == 'shipped' %}
+      <div class="row" style="margin-top:8px">
+        <form method="post" action="{{ url_for('market.received', shipment_id=s.id) }}" data-confirm="Heb je alles ontvangen en klopt het? Daarna wordt de verkoper betaald.">{{ m.csrf() }}<button class="btn btn-ok">Ontvangen en in orde</button></form>
+      </div>
+      <p class="small muted">Je hebt tot {{ ((s.shipped_at or 0) + cfg.AUTO_COMPLETE_DAYS * 86400)|date }} om een probleem te melden. Daarna ronden we automatisch af.</p>
+    {% endif %}
+    {% if s.status in ('to_ship', 'shipped') and not s.open_dispute %}
+      <details style="margin-top:8px"><summary class="small">Er is een probleem</summary>
+        <form method="post" action="{{ url_for('market.dispute', shipment_id=s.id) }}" style="margin-top:10px;max-width:560px">
+          {{ m.csrf() }}
+          <div class="field"><label>Wat is er aan de hand?</label><select name="reason">{% for k, v in reasons.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+          <div class="field"><textarea name="message" minlength="10" required placeholder="Beschrijf het probleem. Bij namaak of afwijkingen: bewaar de kaart en de verpakking."></textarea></div>
+          <button class="btn btn-danger btn-sm">Geschil openen</button>
+        </form>
+      </details>
+    {% endif %}
+    {% if s.status == 'completed' %}
+      {% if s.rated %}<p class="small">Jouw beoordeling: {{ m.stars(s.rated) }}</p>
+      {% else %}
+      <form method="post" action="{{ url_for('market.rate', shipment_id=s.id) }}" class="row" style="margin-top:8px">
+        {{ m.csrf() }}
+        <select name="stars" style="width:auto" aria-label="Sterren">{% for n in [5, 4, 3, 2, 1] %}<option value="{{ n }}">{{ '★' * n }}</option>{% endfor %}</select>
+        <input name="comment" placeholder="Korte reactie (optioneel)" maxlength="500" style="flex:1;min-width:200px">
+        <button class="btn btn-sm">Beoordelen</button>
+      </form>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  {{ m.empty('Nog geen aankopen', 'Kaarten die je koopt, zie je hier. Inclusief track & trace en kopersbescherming.', url_for('public.marketplace'), 'Naar de markt') }}
+{% endif %}
+{% endblock %}

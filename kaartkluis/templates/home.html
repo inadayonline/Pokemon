@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Verzamel, verifieer en verhandel je Pokémon-kaarten{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Kopen met echtheidsgarantie</span>
+    <h1>Jouw kaarten.<br><em>Aantoonbaar echt.</em></h1>
+    <p class="lead">Zet je hele verzameling online, zie wat hij waard is en laat elk exemplaar verifiëren.
+      Koop en verkoop daarna veilig: het geld staat vast tot de kaart binnen is, en dure kaarten gaan eerst langs ons controlecentrum.</p>
+    <div class="row hero-actions">
+      {% if user %}
+        <a class="btn btn-holo btn-lg" href="{{ url_for('collection.overview') }}">Naar mijn verzameling</a>
+        <a class="btn btn-glass btn-lg" href="{{ url_for('collection.scan') }}">Kaart scannen</a>
+      {% else %}
+        <a class="btn btn-holo btn-lg" href="{{ url_for('account.register') }}">Gratis account maken</a>
+        <a class="btn btn-glass btn-lg" href="{{ url_for('public.how') }}">Hoe verificatie werkt</a>
+      {% endif %}
+    </div>
+    <ul class="hero-trust">
+      <li>Geld vast tot de kaart binnen is</li>
+      <li>Echtheidscheck door AI en moderator</li>
+      <li>Dure kaarten fysiek gecontroleerd</li>
+    </ul>
+  </div>
+  <div class="hero-cards" aria-hidden="true">
+    {% for c in top[:3] %}<div class="hero-card hc-{{ loop.index }}"><div class="holo-card"><img src="{{ c.image|img('high') }}" alt=""></div></div>{% endfor %}
+  </div>
+</section>
+
+<div class="stats hero-stats">
+  <div class="stat"><div class="k">Kaarten in de catalogus</div><div class="v">{{ '{:,}'.format(stats.cards).replace(',', '.') }}</div><div class="s">uit {{ stats.sets }} sets, sinds 1999</div></div>
+  <div class="stat"><div class="k">Met actuele prijs</div><div class="v">{{ '{:,}'.format(stats.priced).replace(',', '.') }}</div><div class="s">Cardmarket-trend, dagelijks</div></div>
+  <div class="stat"><div class="k">Geverifieerde exemplaren</div><div class="v">{{ verified }}</div><div class="s">bij KaartKluis-verzamelaars</div></div>
+  <div class="stat"><div class="k">Kopersbescherming</div><div class="v">100%</div><div class="s">geld terug als het niet klopt</div></div>
+</div>
+
+<section class="section">
+  <div class="section-head"><h2>Zo werkt vertrouwen hier</h2><a href="{{ url_for('public.how') }}">Alle details →</a></div>
+  <div class="steps">
+    <div class="step"><h3>Zet je verzameling online</h3><p class="muted">Zoek of scan je kaarten. Je ziet direct de marktwaarde en hoe ver je bent met elke set.</p></div>
+    <div class="step"><h3>Bewijs dat je hem hebt</h3><p class="muted">Film de kaart in de app met een code die wij je geven. Gestolen of hergebruikte foto's vallen zo direct door de mand.</p></div>
+    <div class="step"><h3>Laat echtheid controleren</h3><p class="muted">AI vergelijkt je foto's met de officiële kaart; een moderator beslist. Gegradeerde kaarten koppelen we aan hun certificaat.</p></div>
+    <div class="step"><h3>Verhandel veilig</h3><p class="muted">Het geld staat vast tot de koper de kaart heeft. Vanaf € 250 gaat elke kaart eerst langs ons controlecentrum.</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><h2>Nieuw op de markt</h2><a href="{{ url_for('public.marketplace') }}">Alle aanbiedingen →</a></div>
+  {% if listings %}
+    <div class="card-grid">{% for l in listings %}{{ m.listing_tile(l) }}{% endfor %}</div>
+  {% else %}
+    {{ m.empty('Nog geen aanbiedingen', 'Wees de eerste: voeg een kaart toe aan je verzameling en zet hem te koop.') }}
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head"><h2>Nieuwste sets</h2><a href="{{ url_for('public.sets') }}">Alle sets →</a></div>
+  <div class="set-grid">
+    {% for s in newest_sets %}
+    <a class="set-card" href="{{ url_for('public.set_page', set_id=s.id) }}">
+      <div class="logo-box">{% if s.logo %}<img src="{{ s.logo }}.webp" alt="{{ s.name }}" loading="lazy">{% else %}<span class="fallback muted">{{ s.abbreviation or "" }}</span>{% endif %}</div>
+      <div><b>{{ s.name }}</b><div class="meta">{{ s.serie_name }} · {{ s.release_date or '' }} · {{ s.total }} kaarten</div></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><h2>Meest waardevolle kaarten</h2><a href="{{ url_for('public.cards', sorteer='prijs_hoog') }}">Bekijk de top →</a></div>
+  <div class="card-grid">{% for c in top %}{{ m.card_tile(c) }}{% endfor %}</div>
+</section>
+{% endblock %}

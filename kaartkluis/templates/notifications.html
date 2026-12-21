@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Meldingen{% endblock %}
+{% block content %}
+<h1>Meldingen</h1>
+{% if rows %}
+<div class="panel" style="padding:8px 22px">
+  <ul class="timeline" style="margin-top:14px">
+    {% for n in rows %}
+    <li>{% if not n.read %}<span class="badge info">nieuw</span> {% endif %}{% if n.link %}<a href="{{ n.link }}">{{ n.text }}</a>{% else %}{{ n.text }}{% endif %}<div class="when">{{ n.created_at|ago }}</div></li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}
+  {{ m.empty('Geen meldingen', 'Hier zie je verkopen, verificaties en kaarten van je verlanglijst die te koop komen.') }}
+{% endif %}
+{% endblock %}

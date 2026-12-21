@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Winkelwagen{% endblock %}
+{% block content %}
+<h1>Winkelwagen</h1>
+{% if q.unavailable %}
+  <div class="note warn" style="margin-bottom:14px">
+    {% for l in q.unavailable %}<div class="row between"><span><b>{{ l.card_name }}</b> is niet meer beschikbaar.</span>
+      <form method="post" action="{{ url_for('market.cart_remove', listing_id=l.id) }}">{{ m.csrf() }}<button class="linkbtn">Weghalen</button></form></div>{% endfor %}
+  </div>
+{% endif %}
+{% if q.groups %}
+<div class="cols-main">
+  <div class="stack">
+    {% for grp in q.groups %}
+    <div class="panel">
+      <div class="section-head"><h3 style="margin:0">Van @{{ grp.seller_name }}</h3><span class="small muted">{{ grp.shipping_label }} · {{ grp.shipping|money }}</span></div>
+      {% for l in grp.lines %}
+      <div class="row" style="padding:10px 0;border-top:1px solid var(--line)">
+        <img class="thumb" src="{{ ('/media/' ~ l.photo_media_id) if l.photo_media_id else l.image|img('low') }}" alt="">
+        <div class="grow"><a href="{{ url_for('public.listing', listing_id=l.id) }}"><b>{{ l.card_name }}</b></a>
+          <div class="small muted">{{ l.set_name }} · {{ l.condition }} · {{ m.level_badge(l.level, true) }}</div>
+          {% if l.hub_required %}<div class="small"><span class="badge dark">Via controlecentrum</span> verplicht bij deze prijs</div>{% elif l.hub_optional %}<div class="small muted">Je kunt bij het afrekenen kiezen voor controle.</div>{% endif %}
+        </div>
+        <b class="num">{{ l.price_cents|money }}</b>
+        <form method="post" action="{{ url_for('market.cart_remove', listing_id=l.id) }}">{{ m.csrf() }}<button class="btn btn-sm btn-ghost" aria-label="Weghalen">✕</button></form>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <aside class="panel">
+    <h3>Overzicht</h3>
+    <dl class="dl"><dt>Kaarten</dt><dd class="num">{{ q.subtotal|money }}</dd><dt>Verzending</dt><dd class="num">{{ q.shipping|money }}</dd>
+      {% if q.hub %}<dt>Controlecentrum</dt><dd class="num">{{ q.hub|money }}</dd>{% endif %}
+      <dt><b>Totaal</b></dt><dd class="num"><b>{{ q.total|money }}</b></dd></dl>
+    <a class="btn btn-primary btn-block" style="margin-top:16px" href="{{ url_for('market.checkout') }}">Afrekenen</a>
+    <p class="small muted" style="margin:10px 0 0">Bij het afrekenen reserveren we de kaarten {{ cfg.RESERVATION_MINUTES }} minuten voor je.</p>
+  </aside>
+</div>
+{% else %}
+  {{ m.empty('Je winkelwagen is leeg', 'Op de markt vind je kaarten van andere verzamelaars, met verificatieniveau.', url_for('public.marketplace'), 'Naar de markt') }}
+{% endif %}
+{% endblock %}

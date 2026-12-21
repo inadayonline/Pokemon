@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Logboek · beheer{% endblock %}
+{% block content %}
+<h1>Logboek</h1>
+{% include "admin/_nav.html" %}
+<p class="muted">Alle beslissingen van moderators en beheerders, en belangrijke gebeurtenissen. Wordt nooit gewist.</p>
+<div class="panel"><div class="table-wrap"><table class="table small">
+  <thead><tr><th>Wanneer</th><th>Wie</th><th>Actie</th><th>Doel</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for a in rows %}
+    <tr><td>{{ a.created_at|datetime }}</td><td>{{ '@' ~ a.username if a.username else 'systeem' }}</td><td class="mono">{{ a.action }}</td><td class="mono">{{ a.target }}</td><td class="mono" style="max-width:380px;overflow-wrap:anywhere">{{ a.detail }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

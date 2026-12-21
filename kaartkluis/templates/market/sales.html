@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Verkopen{% endblock %}
+{% block content %}
+<h1>Mijn verkopen</h1>
+<div class="stats" style="margin-bottom:24px">
+  <div class="stat"><div class="k">Te koop</div><div class="v">{{ listings|length }}</div></div>
+  <div class="stat"><div class="k">Klaar voor uitbetaling</div><div class="v">{{ totals.pending|money }}</div><div class="s">na afronding van de verkoop</div></div>
+  <div class="stat"><div class="k">Uitbetaald</div><div class="v">{{ totals.paid|money }}</div></div>
+</div>
+
+<h2>Verkocht</h2>
+{% if shipments %}
+  {% for s in shipments %}
+  <div class="panel">
+    <div class="section-head">
+      <div><h3 style="margin:0">{{ s.number }} · aan @{{ s.buyer_name }}</h3><div class="small muted">Betaald {{ s.ordered_at|date }}</div></div>
+      <span class="badge {{ {'completed': 'ok', 'refunded': 'info', 'disputed': 'danger', 'rejected_fake': 'danger', 'to_ship': 'warn'}.get(s.status, 'info') }}">{{ SHIPMENT_LABELS.get(s.status, s.status) }}</span>
+    </div>
+    {% for l in s.lines %}
+      <div class="row" style="padding:6px 0"><img class="thumb" src="{{ l.image|img('low') }}" alt=""><div class="grow"><b>{{ l.card_name }}</b><div class="small muted">{{ l.title }}</div></div><span class="num">{{ l.price_cents|money }}</span></div>
+    {% endfor %}
+    <div class="kv-strip" style="margin:10px 0">
+      <span>Kaarten <b>{{ s.subtotal_cents|money }}</b></span><span>+ verzending <b>{{ s.shipping_cents|money }}</b></span>
+      <span>− commissie <b>{{ s.commission_cents|money }}</b></span><span>= jij krijgt <b>{{ s.payout_cents|money }}</b></span>
+      <span>Uitbetaling: <b>{{ PAYOUT_LABELS.get(s.payout_status, s.payout_status) }}</b></span>
+    </div>
+    {% if s.status == 'to_ship' %}
+      <div class="cols-2">
+        <div class="note">
+          {% if s.via_hub %}
+            <b>Stuur naar ons controlecentrum</b> (niet naar de koper):<br>{{ cfg.HUB_ADDRESS }}<br>
+            <span class="small">Vermeld {{ s.number }} op of in de verpakking. Wij controleren de kaart en sturen hem door.</span>
+          {% else %}
+            <b>Stuur naar:</b><br>{{ s.address_data.name }}<br>{{ s.address_data.street }}<br>{{ s.address_data.postal_code }} {{ s.address_data.city }}<br>{{ cfg.SHIP_COUNTRIES.get(s.address_data.country) }}
+          {% endif %}
+          <div class="small muted" style="margin-top:6px">Verstuur binnen 3 werkdagen, goed beschermd (sleeve + toploader), met track &amp; trace{{ ' en verzekerd' if s.shipping_cents >= cfg.SHIPPING_INSURED_CENTS }}.</div>
+        </div>
+        <form method="post" action="{{ url_for('market.shipped', shipment_id=s.id) }}">
+          {{ m.csrf() }}
+          <div class="field"><label>Vervoerder</label><select name="carrier"><option>PostNL</option><option>DHL</option><option>bpost</option><option>DPD</option><option>UPS</option></select></div>
+          <div class="field"><label>Track &amp; trace-code</label><input name="tracking" required minlength="6" maxlength="40" autocomplete="off"></div>
+          <button class="btn btn-primary">Verzonden</button>
+        </form>
+      </div>
+    {% elif s.tracking %}
+      <p class="small muted">Verzonden met {{ s.carrier }} · {{ s.tracking }}</p>
+    {% endif %}
+    {% if s.status == 'rejected_fake' %}<div class="note danger">Ons controlecentrum heeft deze kaart afgekeurd: {{ s.hub_note }}. De koper is terugbetaald.</div>{% endif %}
+    {% if s.open_dispute %}<div class="note warn">De koper heeft een geschil geopend. We nemen contact met je op.</div>{% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  <p class="muted">Nog niets verkocht.</p>
+{% endif %}
+
+<h2 style="margin-top:32px">Te koop</h2>
+{% if listings %}
+<div class="panel"><div class="table-wrap"><table class="table">
+  <thead><tr><th></th><th>Kaart</th><th>Niveau</th><th>Status</th><th class="num">Prijs</th><th></th></tr></thead>
+  <tbody>
+  {% for l in listings %}
+    <tr>
+      <td><img class="thumb" src="{{ l.image|img('low') }}" alt=""></td>
+      <td><a href="{{ url_for('public.listing', listing_id=l.id) }}"><b>{{ l.card_name }}</b></a><div class="small muted">{{ l.set_name }} · sinds {{ l.created_at|date }}</div></td>
+      <td>{{ m.level_badge(l.level, true) }}</td>
+      <td>{{ 'gereserveerd' if l.status == 'reserved' else 'te koop' }}</td>
+      <td class="num"><b>{{ l.price_cents|money }}</b></td>
+      <td>{% if l.status == 'active' %}<form method="post" action="{{ url_for('market.withdraw', listing_id=l.id) }}" data-confirm="Advertentie intrekken?">{{ m.csrf() }}<button class="btn btn-sm btn-ghost">Intrekken</button></form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}
+  <p class="muted">Je hebt niets te koop staan. Kies een kaart in <a href="{{ url_for('collection.overview') }}">je verzameling</a> en zet hem te koop.</p>
+{% endif %}
+{% endblock %}

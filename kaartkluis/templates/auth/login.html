@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Inloggen{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:440px;margin:24px auto">
+  <h1>Inloggen</h1>
+  <form method="post">
+    {{ m.csrf() }}
+    <div class="field"><label for="ident">E-mailadres of gebruikersnaam</label><input id="ident" name="ident" type="text" value="{{ ident }}" autocomplete="username" required autofocus></div>
+    <div class="field"><label for="password">Wachtwoord</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn btn-primary btn-block" type="submit">Inloggen</button>
+  </form>
+  <p class="small muted" style="margin:16px 0 0">Nog geen account? <a href="{{ url_for('account.register') }}">Maak er gratis een</a>.</p>
+</div>
+{% endblock %}

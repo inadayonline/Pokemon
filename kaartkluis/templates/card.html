@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ card.name }} · {{ card.set_name }} {{ card.local_id }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('public.sets') }}">Sets</a> / <a href="{{ url_for('public.set_page', set_id=card.set_id) }}">{{ card.set_name }}</a> / {{ card.local_id }}
+</div>
+<div class="card-detail">
+  <div>
+    <div class="card-art"><img src="{{ card.image|img('high') }}" alt="{{ card.name }} ({{ card.set_name }} {{ card.local_id }})"></div>
+    <div class="row between" style="margin-top:12px">
+      {% if prev_card %}<a href="{{ url_for('public.card', card_id=prev_card.id) }}">← {{ prev_card.name }}</a>{% else %}<span></span>{% endif %}
+      {% if next_card %}<a href="{{ url_for('public.card', card_id=next_card.id) }}">{{ next_card.name }} →</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div>
+      <h1 style="margin-bottom:8px">{{ card.name }}</h1>
+      <div class="kv-strip">
+        <span><b>{{ card.set_name }}</b> · {{ card.local_id }}/{{ card.set_official or '?' }}</span>
+        {% if card.rarity %}<span>{{ card.rarity }}</span>{% endif %}
+        {% if card.category %}<span>{{ CATEGORIES.get(card.category, card.category) }}{% if data.stage %} · {{ data.stage }}{% endif %}</span>{% endif %}
+        {% if card.hp %}<span><b>{{ card.hp }}</b> HP</span>{% endif %}
+        {% for t in card.types|loads([]) %}<span class="energy">{{ TYPES.get(t, t) }}</span>{% endfor %}
+        {% if card.illustrator %}<span>Illustratie: <a href="{{ url_for('public.cards', q=card.illustrator) }}">{{ card.illustrator }}</a></span>{% endif %}
+      </div>
+    </div>
+
+    <div class="cols-2">
+      <div class="panel">
+        <h2>Marktwaarde</h2>
+        {% if prices %}
+        <table class="table price-table">
+          <tbody>
+          {% for key, label in [('default', 'Marktprijs'), ('normal', 'Normaal'), ('holo', 'Holo'), ('reverse', 'Reverse holo'), ('firstEdition', '1st Edition')] %}
+            {% if prices.get(key) and not (key == 'default' and (prices.get('normal') == prices.default or prices.get('holo') == prices.default)) %}
+            <tr><td>{{ label }}</td><td class="num">{{ prices[key]|euro }}</td></tr>
+            {% endif %}
+          {% endfor %}
+          {% if card.price_usd %}<tr><td>TCGplayer (VS)</td><td class="num">{{ (card.price_usd|euro).replace('€', '$') }}</td></tr>{% endif %}
+          </tbody>
+        </table>
+        <p class="small muted" style="margin-top:8px">Cardmarket-trendprijs voor Engelse exemplaren in goede staat.
+          Bijgewerkt {{ card.price_updated|ago }}.</p>
+        {% else %}
+          <p class="muted">Nog geen prijsinformatie voor deze kaart.</p>
+        {% endif %}
+        {% if sold %}
+        <h3 style="margin-top:16px">Laatst verkocht op KaartKluis</h3>
+        <table class="table"><tbody>
+          {% for s in sold %}<tr><td>{{ s.completed_at|date }}</td><td>{{ cfg.VARIANTS.get(s.variant) }} · {{ s.condition }}</td><td class="num">{{ s.price_cents|money }}</td></tr>{% endfor %}
+        </tbody></table>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h2>In je verzameling</h2>
+        {% if user %}
+          {% if mine %}
+          <ul class="timeline" style="margin-bottom:14px">
+            {% for i in mine %}{% if i.quantity > 0 %}
+            <li><a href="{{ url_for('collection.item', item_id=i.id) }}">{{ i.quantity }}× {{ cfg.VARIANTS.get(i.variant) }} · {{ i.condition }} · {{ i.language }}</a> {{ m.level_badge(i.level, true) }}</li>
+            {% endif %}{% endfor %}
+          </ul>
+          {% endif %}
+          <form method="post" action="{{ url_for('collection.add') }}">
+            {{ m.csrf() }}<input type="hidden" name="card_id" value="{{ card.id }}">
+            <div class="form-grid">
+              <div class="field"><label for="variant">Variant</label><select id="variant" name="variant">{% for v in variants %}<option value="{{ v }}">{{ cfg.VARIANTS[v] }}</option>{% endfor %}</select></div>
+              <div class="field"><label for="condition">Staat</label><select id="condition" name="condition">{% for k, v in cfg.CONDITIONS.items() %}<option value="{{ k }}" {{ 'selected' if k == 'NM' }}>{{ v }}</option>{% endfor %}</select></div>
+              <div class="field"><label for="language">Taal</label><select id="language" name="language">{% for k, v in cfg.LANGUAGES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+              <div class="field"><label for="quantity">Aantal</label><input id="quantity" type="number" name="quantity" value="1" min="1" max="999"></div>
+              <div class="field"><label for="purchase">Aankoopprijs (optioneel)</label><input id="purchase" type="text" name="purchase" inputmode="decimal" placeholder="€ 0,00"></div>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Toevoegen aan verzameling</button>
+          </form>
+          <form method="post" action="{{ url_for('collection.wishlist_toggle', card_id=card.id) }}" style="margin-top:10px">
+            {{ m.csrf() }}
+            {% if in_wishlist %}
+              <input type="hidden" name="action" value="remove">
+              <button class="btn btn-ghost btn-block" type="submit">★ Op je verlanglijst{% if in_wishlist.max_cents %} (tot {{ in_wishlist.max_cents|money }}){% endif %} · weghalen</button>
+            {% else %}
+              <div class="row"><input type="text" name="max" placeholder="Max. prijs (optioneel)" inputmode="decimal" class="grow" style="flex:1">
+              <button class="btn" type="submit">☆ Op verlanglijst</button></div>
+            {% endif %}
+          </form>
+        {% else %}
+          <p class="muted">Log in om deze kaart aan je verzameling of verlanglijst toe te voegen.</p>
+          <a class="btn btn-primary" href="{{ url_for('account.login', next=request.path) }}">Inloggen</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Prijsverloop</h2>
+      {{ m.line_chart(history, 'Marktprijs') }}
+    </div>
+
+    <div class="panel">
+      <div class="section-head"><h2 style="margin:0">Te koop bij verzamelaars</h2><span class="muted">{{ listings|length }} aanbiedingen</span></div>
+      {% if listings %}
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Verkoper</th><th>Exemplaar</th><th>Verificatie</th><th class="num">Prijs</th><th></th></tr></thead>
+        <tbody>
+        {% for l in listings %}
+          <tr>
+            <td><a href="{{ url_for('public.profile', username=l.seller_name) }}">@{{ l.seller_name }}</a>{% if l.seller_city %}<div class="small muted">{{ l.seller_city }}</div>{% endif %}</td>
+            <td>{{ cfg.VARIANTS.get(l.variant) }} · {{ l.condition }} · {{ l.language }}{% if l.grade_company %}<div class="small">{{ l.grade_company }} {{ l.grade }}</div>{% endif %}</td>
+            <td>{{ m.level_badge(l.level, true) }}</td>
+            <td class="num"><b>{{ l.price_cents|money }}</b></td>
+            <td><a class="btn btn-sm" href="{{ url_for('public.listing', listing_id=l.id) }}">Bekijk</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+        <p class="muted">Niemand biedt deze kaart nu aan.{% if user and not in_wishlist %} Zet hem op je verlanglijst: dan krijg je bericht zodra hij te koop staat.{% endif %}</p>
+      {% endif %}
+    </div>
+
+    {% if data.attacks or data.abilities or data.effect or data.description %}
+    <div class="panel">
+      <h2>Kaarttekst</h2>
+      {% for a in data.abilities or [] %}
+        <div class="attack"><span class="badge dark">{{ a.type or 'Ability' }}</span> <b>{{ a.name }}</b><div class="muted">{{ a.effect }}</div></div>
+      {% endfor %}
+      {% for a in data.attacks or [] %}
+        <div class="attack">
+          <div class="row between"><div>{% for e in a.cost or [] %}<span class="energy">{{ TYPES.get(e, e) }}</span>{% endfor %} <b>{{ a.name }}</b></div><b>{{ a.damage or '' }}</b></div>
+          {% if a.effect %}<div class="muted small">{{ a.effect }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      {% if data.effect %}<p>{{ data.effect }}</p>{% endif %}
+      {% if data.description %}<p class="muted"><i>{{ data.description }}</i></p>{% endif %}
+      <dl class="dl" style="margin-top:12px">
+        {% if data.weaknesses %}<dt>Zwakte</dt><dd>{% for w in data.weaknesses %}{{ TYPES.get(w.type, w.type) }} {{ w.value }} {% endfor %}</dd>{% endif %}
+        {% if data.resistances %}<dt>Weerstand</dt><dd>{% for w in data.resistances %}{{ TYPES.get(w.type, w.type) }} {{ w.value }} {% endfor %}</dd>{% endif %}
+        {% if data.retreat %}<dt>Terugtrekken</dt><dd>{{ data.retreat }}</dd>{% endif %}
+        {% if data.evolveFrom %}<dt>Evolueert uit</dt><dd><a href="{{ url_for('public.cards', q=data.evolveFrom) }}">{{ data.evolveFrom }}</a></dd>{% endif %}
+        {% if card.regulation_mark %}<dt>Regulation mark</dt><dd>{{ card.regulation_mark }}</dd>{% endif %}
+        {% if data.legal %}<dt>Toernooi</dt><dd>{{ 'Standard' if data.legal.standard else '' }}{{ ' · ' if data.legal.standard and data.legal.expanded }}{{ 'Expanded' if data.legal.expanded else '' }}{% if not data.legal.standard and not data.legal.expanded %}niet legaal{% endif %}</dd>{% endif %}
+      </dl>
+    </div>
+    {% endif %}
+
+    <div class="panel flat">
+      <h2>Echt of nep? Hier let je op</h2>
+      <ul class="small">
+        <li><b>Lettertype en spelling:</b> namaak heeft vaak een ander of dunner lettertype, rare uitlijning of spelfouten.</li>
+        <li><b>Achterkant:</b> het blauw van een echte kaart is diep en gelijkmatig; namaak is vaak te licht, te paars of vlekkerig.</li>
+        <li><b>Holo en structuur:</b> kantel de kaart. Bij echte holo's zit het effect alleen waar het hoort; full-arts hebben reliëf dat je voelt.</li>
+        <li><b>Lichttest:</b> echte kaarten hebben een donkere tussenlaag en laten weinig licht door.</li>
+        <li><b>Maat en randen:</b> 63 × 88 mm, rechte snijkanten en een consistente randbreedte.</li>
+      </ul>
+      <p class="small muted" style="margin:0">Twijfel je? Koop dan een kaart met <b>niveau 2 of hoger</b>, of kies voor controle door ons controlecentrum.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Te koop zetten · {{ item.card_name }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('collection.overview') }}">Mijn verzameling</a> / <a href="{{ url_for('collection.item', item_id=item.id) }}">{{ item.card_name }}</a> / Te koop zetten</div>
+<div class="cols-main">
+  <div class="panel">
+    <h1 style="font-size:1.6rem">{{ item.card_name }} te koop zetten</h1>
+    <p class="muted">{{ item.set_name }} · {{ item.local_id }} · {{ cfg.VARIANTS[item.variant] }} · {{ item.condition }} · {{ m.level_badge(item.level, true) }}</p>
+    {% if item.quantity > 1 %}<div class="note" style="margin-bottom:14px">Je hebt er {{ item.quantity }}. We zetten er één te koop.</div>{% endif %}
+    <form method="post">
+      {{ m.csrf() }}
+      <div class="field"><label for="price">Vraagprijs</label><input id="price" name="price" inputmode="decimal" value="{{ form.price or '' }}" required style="font-size:1.3rem;font-weight:700;max-width:220px" data-price-input>
+        <div class="hint">{% if market_value %}Marktwaarde (Cardmarket-trend): <b>{{ market_value|euro }}</b>. {% endif %}Je ontvangt de prijs plus verzendkosten, min {{ cfg.COMMISSION_PCT|round(1) }}% commissie.</div></div>
+      <div class="field"><label for="description">Beschrijving (optioneel)</label><textarea id="description" name="description" maxlength="1000" placeholder="Bijv. kleine witte plekjes op de achterkant, verder mooi.">{{ form.description or '' }}</textarea></div>
+      <button class="btn btn-primary">Te koop zetten</button>
+    </form>
+  </div>
+  <aside class="panel flat">
+    <h3>Wat er nodig is</h3>
+    <table class="table small">
+      <thead><tr><th>Prijs</th><th>Minimaal</th></tr></thead>
+      <tbody>
+        <tr><td>tot {{ 1999|money }}</td><td>{{ m.level_badge(0, true) }}</td></tr>
+        <tr><td>{{ 2000|money }} – {{ 24999|money }}</td><td>{{ m.level_badge(2, true) }}</td></tr>
+        <tr><td>vanaf {{ 25000|money }}</td><td>{{ m.level_badge(2, true) }} + controlecentrum, of {{ m.level_badge(3, true) }}</td></tr>
+      </tbody>
+    </table>
+    <ul class="small muted" style="padding-left:18px;margin-top:12px">
+      <li>Vanaf {{ cfg.KYC_REQUIRED_FROM_CENTS|money }} moet je identiteit geverifieerd zijn (<a href="{{ url_for('account.settings') }}">Account</a>).</li>
+      <li>Verkopen kan vanaf 18 jaar.</li>
+      <li>Na betaling verstuur je binnen 3 werkdagen, met track &amp; trace.</li>
+      <li>Kaarten vanaf {{ cfg.HUB_REQUIRED_FROM_CENTS|money }} (niet gegradeerd) stuur je naar ons controlecentrum; wij sturen ze door.</li>
+    </ul>
+    {% if item.level < 2 %}<a class="btn btn-sm" href="{{ url_for('collection.verify_choose', item_id=item.id) }}">Eerst verifiëren</a>{% endif %}
+  </aside>
+</div>
+{% endblock %}

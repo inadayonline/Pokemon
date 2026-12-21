@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Markt{% endblock %}
+{% block content %}
+<div class="row between" style="margin-bottom:14px">
+  <div><h1 style="margin:0">Markt</h1><p class="muted" style="margin:4px 0 0">Kaarten van verzamelaars, met verificatieniveau en kopersbescherming.</p></div>
+  {% if user %}<a class="btn" href="{{ url_for('collection.overview') }}">Iets verkopen</a>{% endif %}
+</div>
+<form class="filters" method="get">
+  <div class="field" style="flex:2"><label for="q">Zoeken</label><input id="q" type="search" name="q" value="{{ request.args.q or '' }}" placeholder="Kaart of set"></div>
+  <div class="field"><label for="niveau">Minimaal niveau</label><select id="niveau" name="niveau">
+    <option value="0">Alle</option>{% for lvl, L in cfg.LEVELS.items() if lvl > 0 %}<option value="{{ lvl }}" {{ 'selected' if request.args.niveau == lvl|string }}>{{ lvl }} · {{ L.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="max">Maximale prijs (€)</label><input id="max" type="number" name="max" min="0" value="{{ request.args.max or '' }}"></div>
+  <div class="field"><label for="sorteer">Sorteren</label><select id="sorteer" name="sorteer">
+    {% for k, v in [('', 'Nieuwste'), ('prijs_laag', 'Prijs (laag–hoog)'), ('prijs_hoog', 'Prijs (hoog–laag)'), ('niveau', 'Hoogste verificatie')] %}<option value="{{ k }}" {{ 'selected' if request.args.sorteer == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <button class="btn btn-primary" type="submit">Toon</button>
+</form>
+{% if rows %}
+  <div class="card-grid">{% for l in rows %}{{ m.listing_tile(l) }}{% endfor %}</div>
+{% else %}
+  {{ m.empty('Geen aanbiedingen gevonden', 'Pas je filters aan, of zet een kaart op je verlanglijst om bericht te krijgen.') }}
+{% endif %}
+{% endblock %}

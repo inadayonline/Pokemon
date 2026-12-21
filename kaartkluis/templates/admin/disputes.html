@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Geschillen · beheer{% endblock %}
+{% block content %}
+<h1>Geschillen</h1>
+{% include "admin/_nav.html" %}
+{% if rows %}
+  {% for d in rows %}
+  <div class="panel">
+    <div class="section-head"><div><h3 style="margin:0">{{ d.number }} · {{ reasons.get(d.reason, d.reason) }}</h3>
+      <div class="small muted">Koper @{{ d.buyer_name }} · verkoper @{{ d.seller_name }} · {{ d.created_at|datetime }}{% if d.tracking %} · {{ d.carrier }} {{ d.tracking }}{% endif %}</div></div>
+      <span class="badge {{ 'warn' if d.status == 'open' else ('info' if d.status == 'refunded' else '') }}">{{ {'open': 'open', 'refunded': 'terugbetaald', 'rejected': 'afgewezen'}.get(d.status, d.status) }}</span></div>
+    <p>{{ d.message }}</p>
+    <p class="small muted">Bedrag: kaarten {{ d.subtotal_cents|money }} + verzending {{ d.shipping_cents|money }}{% if d.hub_cents %} + controle {{ d.hub_cents|money }}{% endif %}</p>
+    {% if d.status == 'open' %}
+    <form method="post" action="{{ url_for('admin.dispute_resolve', dispute_id=d.id) }}">
+      {{ m.csrf() }}
+      <div class="field"><label>Besluit en uitleg (koper en verkoper zien dit)</label><textarea name="note" required></textarea></div>
+      <div class="row"><button class="btn btn-danger" name="decision" value="refund" data-confirm="Koper volledig terugbetalen?">Koper terugbetalen</button>
+        <button class="btn" name="decision" value="reject">Afwijzen · verkoop gaat door</button></div>
+    </form>
+    {% elif d.resolution %}<p class="small"><b>Besluit:</b> {{ d.resolution }}</p>{% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  {{ m.empty('Geen geschillen', 'Mooi zo.') }}
+{% endif %}
+{% endblock %}

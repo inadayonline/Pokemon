@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}@{{ person.username }}{% endblock %}
+{% block content %}
+<div class="row between" style="margin-bottom:20px">
+  <div class="row">
+    <span class="avatar" style="width:56px;height:56px;font-size:1.4rem">{{ person.username[:1]|upper }}</span>
+    <div><h1 style="margin:0">@{{ person.username }}</h1>
+      <div class="muted small">Lid sinds {{ person.created_at|date }}{% if person.city %} · {{ person.city }}{% endif %}{% if person.kyc_status == 'verified' %} · <span class="badge ok">ID geverifieerd</span>{% endif %}</div></div>
+  </div>
+  {% if not hidden %}<div class="row">{{ m.stars(stats.stars) }}<span class="muted small">{{ stats.sales }} verkopen</span></div>{% endif %}
+</div>
+{% if hidden %}
+  {{ m.empty('Dit profiel is privé', 'Deze verzamelaar heeft zijn of haar verzameling niet openbaar gemaakt.') }}
+{% else %}
+  {% if person.bio %}<p class="prose">{{ person.bio }}</p>{% endif %}
+  <div class="stats" style="margin-bottom:28px">
+    <div class="stat"><div class="k">Kaarten</div><div class="v">{{ totals.cards }}</div></div>
+    <div class="stat"><div class="k">Verschillende kaarten</div><div class="v">{{ totals.uniq }}</div></div>
+    <div class="stat"><div class="k">Geverifieerd</div><div class="v">{{ showcase|length }}</div></div>
+    <div class="stat"><div class="k">Beoordelingen</div><div class="v">{{ stats.n_ratings }}</div></div>
+  </div>
+  <section class="section" style="margin-top:0">
+    <div class="section-head"><h2>Vitrine: geverifieerde kaarten</h2></div>
+    {% if showcase %}
+    <div class="card-grid">
+      {% for i in showcase %}
+      <a class="tile" href="{{ url_for('public.card', card_id=i.card_id) }}">
+        <div class="art"><img src="{{ ('/media/' ~ i.photo_media_id) if i.photo_media_id else i.image|img('low') }}" alt="{{ i.card_name }}" loading="lazy"><span class="ribbon">{{ m.level_badge(i.level, true) }}</span></div>
+        <div class="title">{{ i.card_name }}</div>
+        <div class="foot"><span class="meta">{{ i.set_name }} · {{ i.condition }}{% if i.grade_company %} · {{ i.grade_company }} {{ i.grade }}{% endif %}</span></div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted">Nog geen geverifieerde kaarten.</p>{% endif %}
+  </section>
+  {% if listings %}
+  <section class="section">
+    <div class="section-head"><h2>Te koop</h2></div>
+    <div class="card-grid">{% for l in listings %}{{ m.listing_tile(l) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+  {% if ratings %}
+  <section class="section">
+    <div class="section-head"><h2>Beoordelingen</h2></div>
+    <div class="panel">{% for r in ratings %}<div style="padding:8px 0;border-bottom:1px solid var(--line)">{{ m.stars(r.stars) }} <span class="muted small">@{{ r.username }} · {{ r.created_at|date }}</span>{% if r.comment %}<div>{{ r.comment }}</div>{% endif %}</div>{% endfor %}</div>
+  </section>
+  {% endif %}
+{% endif %}
+{% endblock %}

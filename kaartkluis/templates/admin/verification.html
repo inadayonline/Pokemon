@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Verificatie #{{ v.id }} · beheer{% endblock %}
+{% set VERDICTS = {'looks_genuine': ('ok', 'Lijkt echt'), 'suspicious': ('warn', 'Verdacht'), 'likely_fake': ('danger', 'Waarschijnlijk namaak'), 'unclear': ('', 'Niet te beoordelen')} %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('admin.verifications') }}">Verificaties</a> / #{{ v.id }}</div>
+<div class="row between" style="margin-bottom:16px">
+  <div>
+    <h1 style="margin:0">{{ card.name }} <span class="muted" style="font-weight:500">· {{ card.set_name }} {{ card.local_id }}/{{ card.set_official }}</span></h1>
+    <div class="kv-strip" style="margin-top:6px">
+      <span>{{ 'Gegradeerde kaart' if v.kind == 'graded' else "Foto's en video" }}</span>
+      <span>Variant <b>{{ cfg.VARIANTS.get(item.variant) }}</b></span><span>Staat <b>{{ item.condition }}</b></span><span>Taal <b>{{ item.language }}</b></span>
+      <span>Code <b class="mono">{{ v.code }}</b></span>
+      <span>Ingediend {{ v.submitted_at|datetime if v.submitted_at else '–' }}</span>
+      <span>Marktwaarde <b>{{ card.price_eur|euro if card.price_eur else '?' }}</b></span>
+    </div>
+  </div>
+  <span class="badge {{ {'pending': 'warn', 'approved': 'ok', 'rejected': 'danger', 'analyzing': 'info'}.get(v.status, '') }}">{{ VERIFICATION_LABELS.get(v.status, v.status) }}</span>
+</div>
+
+<div class="cols-main">
+  <div class="stack">
+    <div class="media-compare">
+      {% if media.video %}<figure><video src="{{ url_for('public.media', media_id=media.video.id) }}" controls playsinline loop muted></video><figcaption>Video · {{ media.video.source }} · {{ (media.video.size / 1024 / 1024)|round(1) }} MB</figcaption></figure>{% endif %}
+      {% for kind in ['front', 'back'] %}{% if media[kind] %}<figure><a href="{{ url_for('public.media', media_id=media[kind].id) }}" target="_blank"><img src="{{ url_for('public.media', media_id=media[kind].id) }}" alt="{{ kind }}"></a><figcaption>{{ 'Voorkant' if kind == 'front' else 'Achterkant' }} · {{ media[kind].source }} · {{ media[kind].width }}×{{ media[kind].height }}</figcaption></figure>{% endif %}{% endfor %}
+      <figure><a href="{{ card.image|img('high') }}" target="_blank" rel="noopener"><img src="{{ card.image|img('high') }}" alt="Referentie"></a><figcaption>Officiële referentie</figcaption></figure>
+    </div>
+
+    <div class="panel">
+      <h2>Signalen</h2>
+      {{ m.flag_list(flags) }}
+    </div>
+
+    {% if ai %}
+    <div class="panel">
+      <div class="section-head"><h2 style="margin:0">AI-advies</h2>
+        {% set vd = VERDICTS.get(ai.verdict, ('', ai.verdict)) %}<span class="badge {{ vd[0] }}">{{ vd[1] }} · {{ ai.score }}/100</span></div>
+      <p>{{ ai.summary }}</p>
+      <div class="kv-strip" style="margin-bottom:10px"><span>Zelfde kaart: <b>{{ 'ja' if ai.matches_reference else 'nee' }}</b></span><span>Code leesbaar: <b>{{ 'ja' if ai.code_visible else 'nee' }}</b></span>
+        {% if ai.label_cert_number %}<span>Label: <b>{{ ai.label_cert_number }}</b> {{ ai.label_grade }}</span>{% endif %}</div>
+      <table class="table small"><tbody>
+        {% for c in ai.checks %}<tr><td><span class="badge {{ {'pass': 'ok', 'warn': 'warn', 'fail': 'danger'}.get(c.result, '') }}">{{ {'pass': 'ok', 'warn': 'let op', 'fail': 'fout', 'unknown': '?'}.get(c.result, c.result) }}</span></td><td><b>{{ c.check }}</b><div class="muted">{{ c.note }}</div></td></tr>{% endfor %}
+      </tbody></table>
+      {% if ai.photo_issues %}<p class="small muted" style="margin-top:8px">Fotoproblemen: {{ ai.photo_issues|join(', ') }}</p>{% endif %}
+      <p class="small muted" style="margin:8px 0 0">Model: {{ cfg.AI_MODEL }}. Dit is een advies; jij beslist.</p>
+    </div>
+    {% endif %}
+
+    {% if v.kind == 'graded' %}
+    <div class="panel">
+      <h2>Certificaat</h2>
+      <dl class="dl"><dt>Bedrijf</dt><dd>{{ v.cert_company }}</dd><dt>Nummer</dt><dd class="mono">{{ v.cert_number }}</dd><dt>Opgegeven cijfer</dt><dd>{{ v.cert_grade }}</dd>
+        {% if lookup %}{% if lookup.found %}<dt>PSA zegt</dt><dd>{{ lookup.subject }} · cijfer {{ lookup.grade }}{% if lookup.year %} · {{ lookup.year }}{% endif %}</dd>{% else %}<dt>PSA zegt</dt><dd class="badge danger">onbekend nummer</dd>{% endif %}{% endif %}
+      </dl>
+      {% if lookup_url %}<a class="btn btn-sm" style="margin-top:10px" href="{{ lookup_url }}" target="_blank" rel="noopener">Zelf opzoeken bij {{ v.cert_company }} ↗</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="stack">
+    <div class="panel">
+      <h3>Gebruiker</h3>
+      <p><b>@{{ owner.username }}</b> · lid sinds {{ owner.created_at|date }}{% if owner.kyc_status == 'verified' %} · <span class="badge ok">ID</span>{% endif %}</p>
+      <p class="small muted">Eerder: {{ history.get('approved', 0) }} goedgekeurd, <span style="color:var(--danger)">{{ history.get('rejected', 0) }} afgewezen</span>.</p>
+    </div>
+    {% if v.status == 'pending' %}
+    <form method="post" class="panel">
+      {{ m.csrf() }}
+      <h3>Beoordeling</h3>
+      {% if v.kind == 'photo' %}
+      <ul class="checklist plain" style="gap:4px">
+        {% for key, label in checklist %}<li style="display:block"><label class="check small"><input type="checkbox" name="check_{{ key }}"> {{ label }}</label></li>{% endfor %}
+      </ul>
+      <div class="field" style="margin-top:12px"><label for="level">Niveau bij goedkeuring</label>
+        <select id="level" name="level"><option value="1">1 · bezit bewezen</option><option value="2">2 · echtheid gecontroleerd (alle punten)</option></select></div>
+      {% else %}
+        <p class="small">Goedkeuren geeft niveau 3 en koppelt het certificaat aan deze gebruiker.</p>
+        <label class="check small"><input type="checkbox" name="transfer_cert"> Certificaat overdragen als het al op een ander account staat (alleen na contact met beide partijen)</label>
+        <input type="hidden" name="level" value="3">
+      {% endif %}
+      <div class="field" style="margin-top:12px"><label for="note">Toelichting voor de gebruiker</label><textarea id="note" name="note" placeholder="Verplicht bij afwijzen"></textarea></div>
+      <label class="check small"><input type="checkbox" name="fake"> Vermoedelijk namaak of fraude (wordt gelogd)</label>
+      <div class="row" style="margin-top:14px">
+        <button class="btn btn-ok" name="decision" value="approve">Goedkeuren</button>
+        <button class="btn btn-danger" name="decision" value="reject">Afwijzen</button>
+      </div>
+    </form>
+    {% else %}
+    <div class="panel"><h3>Besluit</h3><p>{{ VERIFICATION_LABELS.get(v.status, v.status)|capitalize }}{% if v.granted_level is not none %} · niveau {{ v.granted_level }}{% endif %}</p>{% if v.review_note %}<p class="small">{{ v.review_note }}</p>{% endif %}<p class="small muted">{{ v.reviewed_at|datetime if v.reviewed_at else '' }}</p></div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

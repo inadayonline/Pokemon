@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Verificatie · {{ item.card_name }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('collection.overview') }}">Mijn verzameling</a> / <a href="{{ url_for('collection.item', item_id=item.id) }}">{{ item.card_name }}</a> / Verificatie</div>
+<div class="row between top" style="margin-bottom:20px">
+  <div style="max-width:640px">
+    <h1>{{ item.card_name }} verifiëren</h1>
+    <ol class="small" style="padding-left:18px;margin:0">
+      <li>Schrijf de code hiernaast <b>met de hand</b> op een papiertje en leg dat naast de {{ 'case' if v.kind == 'graded' else 'kaart' }}.</li>
+      <li>Start de camera en neem een <b>video van 8 seconden</b> op: kantel de kaart zodat het licht erover glijdt, en draai hem om.</li>
+      <li>Maak een scherpe foto van de <b>voorkant</b> en van de <b>achterkant</b>, met de code in beeld.</li>
+      {% if v.kind == 'graded' %}<li>Vul het certificaatnummer en het cijfer in zoals op het label staat.</li>{% endif %}
+    </ol>
+  </div>
+  <div class="code-box" aria-live="polite">
+    <span class="t">Jouw code</span>
+    <span class="code">{{ v.code }}</span>
+    <span class="t">nog <span data-countdown="{{ seconds_left }}" data-expired-text="verlopen">--:--</span> geldig</span>
+  </div>
+</div>
+
+<div class="capture" data-capture data-submit-url="{{ url_for('collection.verify_submit', vid=v.id) }}" data-csrf="{{ csrf_token() }}" data-kind="{{ v.kind }}">
+  <div class="stack">
+    <div class="viewfinder">
+      <video playsinline muted autoplay></video>
+      <div class="guide" aria-hidden="true"></div>
+      <span class="rec">● Opnemen <span data-rec-left></span></span>
+      <div data-placeholder style="position:absolute;text-align:center;padding:20px">Camera staat uit</div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn btn-primary" data-start>Camera starten</button>
+      <button type="button" class="btn" data-record disabled>● Video opnemen (8 s)</button>
+      <button type="button" class="btn" data-snap="front" disabled>Foto voorkant</button>
+      <button type="button" class="btn" data-snap="back" disabled>Foto achterkant</button>
+    </div>
+    <p class="small muted" data-status role="status">Je browser vraagt om toegang tot de camera. Op een telefoon gebruiken we de camera aan de achterkant.</p>
+  </div>
+
+  <div class="stack">
+    <div class="panel">
+      <h3>Wat je hebt</h3>
+      <div class="shots">
+        <div class="shot" data-shot="video"><span>Video</span></div>
+        <div class="shot" data-shot="front"><span>Voorkant</span></div>
+        <div class="shot" data-shot="back"><span>Achterkant</span></div>
+      </div>
+      {% if cfg.DEV_ALLOW_FILE_UPLOAD %}
+      <details style="margin-top:14px">
+        <summary class="small muted">Testmodus: bestanden kiezen in plaats van de camera</summary>
+        <p class="small muted">Alleen lokaal beschikbaar. De moderator ziet dat je bestanden hebt gekozen.</p>
+        <div class="field"><label>Video (optioneel in testmodus)</label><input type="file" accept="video/*" data-file="video"></div>
+        <div class="field"><label>Voorkant</label><input type="file" accept="image/*" data-file="front"></div>
+        <div class="field"><label>Achterkant</label><input type="file" accept="image/*" data-file="back"></div>
+      </details>
+      {% endif %}
+    </div>
+
+    {% if v.kind == 'graded' %}
+    <div class="panel">
+      <h3>Certificaat</h3>
+      <div class="field"><label for="company">Gradingbedrijf</label><select id="company" data-field="company"><option value="">Kies…</option>{% for k, gd in graders.items() %}<option value="{{ k }}">{{ gd.name }}</option>{% endfor %}</select></div>
+      <div class="form-grid">
+        <div class="field"><label for="cert">Certificaatnummer</label><input id="cert" data-field="cert" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label for="grade">Cijfer op label</label><input id="grade" data-field="grade" placeholder="bijv. 9 of 9.5" autocomplete="off"></div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="panel">
+      <ul class="checklist" data-checklist>
+        <li data-check="video">Video met kantelen en omdraaien</li>
+        <li data-check="front">Foto voorkant met code</li>
+        <li data-check="back">Foto achterkant met code</li>
+      </ul>
+      <button type="button" class="btn btn-brand btn-block" style="margin-top:14px" data-submit disabled>Indienen ter controle</button>
+      <p class="small" data-error role="alert" style="color:var(--danger);margin:10px 0 0"></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/capture.js') }}" defer></script>{% endblock %}

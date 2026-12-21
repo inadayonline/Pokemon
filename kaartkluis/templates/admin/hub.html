@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Controlecentrum · beheer{% endblock %}
+{% block content %}
+<h1>Controlecentrum</h1>
+{% include "admin/_nav.html" %}
+<p class="muted">Zendingen die eerst bij ons langskomen. Controleer de kaart met de hand (lichttest, loep, gewicht, vergelijking met een echt exemplaar) en stuur hem door.</p>
+{% if rows %}
+  {% for s in rows %}
+  <div class="panel">
+    <div class="section-head"><div><h3 style="margin:0">{{ s.number }} · @{{ s.seller_name }} → @{{ s.buyer_name }}</h3>
+      <div class="small muted">{{ SHIPMENT_LABELS.get(s.status) }}{% if s.tracking %} · {{ s.carrier }} {{ s.tracking }}{% endif %}{% if s.hub_received_at %} · binnen {{ s.hub_received_at|ago }}{% endif %}</div></div></div>
+    {% for l in s.lines %}<div class="row" style="padding:6px 0"><img class="thumb" src="{{ l.image|img('low') }}" alt=""><div class="grow"><b>{{ l.card_name }}</b><div class="small muted">{{ l.title }} · {{ m.level_badge(l.level, true) }}</div></div><span class="num">{{ l.price_cents|money }}</span>
+      <a class="btn btn-sm btn-ghost" href="{{ url_for('collection.item', item_id=l.item_id) }}">Exemplaar</a></div>{% endfor %}
+    {% if s.status == 'shipped_to_hub' %}
+      <form method="post" action="{{ url_for('admin.hub_action', shipment_id=s.id) }}">{{ m.csrf() }}<button class="btn" name="action" value="receive">Ontvangen in controlecentrum</button></form>
+    {% else %}
+      <form method="post" action="{{ url_for('admin.hub_action', shipment_id=s.id) }}" class="cols-2" style="margin-top:10px">
+        {{ m.csrf() }}
+        <div>
+          <div class="field"><label>Bevindingen (koper en verkoper zien dit)</label><textarea name="note" required></textarea></div>
+        </div>
+        <div>
+          <div class="note small" style="margin-bottom:10px">Doorsturen naar: {{ s.address_data.name }}, {{ s.address_data.street }}, {{ s.address_data.postal_code }} {{ s.address_data.city }}</div>
+          <div class="field"><label>Track &amp; trace doorzending</label><input name="tracking" autocomplete="off"></div>
+          <div class="row"><button class="btn btn-ok" name="action" value="approve">Echt · doorsturen</button>
+            <button class="btn btn-danger" name="action" value="reject" data-confirm="Afkeuren? De koper wordt terugbetaald.">Afkeuren</button></div>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  {{ m.empty('Niets in controle', 'Er is geen zending onderweg naar of in het controlecentrum.') }}
+{% endif %}
+{% if done %}
+<h2 style="margin-top:28px">Laatst gecontroleerd</h2>
+<div class="panel"><table class="table"><thead><tr><th>Bestelling</th><th>Verkoper</th><th>Uitslag</th><th>Notitie</th></tr></thead><tbody>
+  {% for s in done %}<tr><td>{{ s.number }}</td><td>@{{ s.seller_name }}</td><td><span class="badge {{ 'ok' if s.hub_result == 'authenticated' else 'danger' }}">{{ 'echt' if s.hub_result == 'authenticated' else 'afgekeurd' }}</span></td><td class="small">{{ s.hub_note }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

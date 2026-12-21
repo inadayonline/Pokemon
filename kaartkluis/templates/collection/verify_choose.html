@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Verifiëren · {{ item.card_name }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('collection.overview') }}">Mijn verzameling</a> / <a href="{{ url_for('collection.item', item_id=item.id) }}">{{ item.card_name }}</a> / Verifiëren</div>
+<h1>{{ item.card_name }} verifiëren</h1>
+<p class="muted" style="max-width:700px">Kies hoe je deze kaart wilt verifiëren. Je krijgt een code die je op een papiertje naast de kaart legt.
+  Daarna film en fotografeer je de kaart in de app. Je hebt daar {{ cfg.CHALLENGE_MINUTES }} minuten voor.
+  {% if item.quantity > 1 %}<br><b>Je hebt {{ item.quantity }} van deze kaart; we zetten er één apart om te verifiëren.</b>{% endif %}</p>
+<div class="cols-2" style="margin-top:20px">
+  <div class="panel">
+    <h2>Losse kaart</h2>
+    <p>{{ m.level_badge(1) }} → {{ m.level_badge(2) }}</p>
+    <ul class="small">
+      <li>Korte video waarin je de kaart kantelt, met de code in beeld</li>
+      <li>Scherpe foto van de voorkant en van de achterkant</li>
+      <li>AI vergelijkt met de officiële kaart, een moderator beslist</li>
+    </ul>
+    <form method="post" action="{{ url_for('collection.verify_start', item_id=item.id, kind='photo') }}">{{ m.csrf() }}<button class="btn btn-primary">Start met foto's en video</button></form>
+  </div>
+  <div class="panel">
+    <h2>Gegradeerde kaart (slab)</h2>
+    <p>{{ m.level_badge(3) }}</p>
+    <ul class="small">
+      <li>Video en foto's van de case, met het label en de code in beeld</li>
+      <li>Je vult het gradingbedrijf, het certificaatnummer en het cijfer in</li>
+      <li>We controleren het certificaat; elk nummer kan maar bij één account horen</li>
+    </ul>
+    <form method="post" action="{{ url_for('collection.verify_start', item_id=item.id, kind='graded') }}">{{ m.csrf() }}<button class="btn">Start met certificaat</button></form>
+  </div>
+</div>
+<div class="note" style="margin-top:20px">Niveau 4 (fysiek gecontroleerd) krijgt een kaart vanzelf als hij bij een verkoop door ons controlecentrum gaat.</div>
+{% endblock %}

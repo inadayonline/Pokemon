@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Beheer{% endblock %}
+{% block content %}
+<h1>Beheer</h1>
+{% include "admin/_nav.html" %}
+<h2>Te doen</h2>
+<div class="stats">
+  <a class="stat" href="{{ url_for('admin.verifications') }}" style="color:inherit"><div class="k">Verificaties</div><div class="v">{{ stats.queue }}</div><div class="s">wachten op beoordeling{% if stats.analyzing %} · {{ stats.analyzing }} in analyse{% endif %}</div></a>
+  <a class="stat" href="{{ url_for('admin.reports') }}" style="color:inherit"><div class="k">Meldingen</div><div class="v">{{ stats.reports }}</div><div class="s">open</div></a>
+  {% if is_admin %}
+  <a class="stat" href="{{ url_for('admin.hub') }}" style="color:inherit"><div class="k">Controlecentrum</div><div class="v">{{ stats.hub }}</div><div class="s">onderweg of in controle</div></a>
+  <a class="stat" href="{{ url_for('admin.disputes') }}" style="color:inherit"><div class="k">Geschillen</div><div class="v">{{ stats.disputes }}</div><div class="s">open</div></a>
+  <a class="stat" href="{{ url_for('admin.payouts') }}" style="color:inherit"><div class="k">Uitbetalingen</div><div class="v">{{ stats.payouts }}</div><div class="s">klaar om te betalen</div></a>
+  <a class="stat" href="{{ url_for('admin.users') }}" style="color:inherit"><div class="k">ID-verificatie</div><div class="v">{{ stats.kyc }}</div><div class="s">aanvragen</div></a>
+  <a class="stat" href="{{ url_for('admin.orders') }}" style="color:inherit"><div class="k">Conflicten</div><div class="v">{{ stats.conflicts }}</div><div class="s">betaald na verlopen reservering</div></a>
+  {% endif %}
+</div>
+<h2 style="margin-top:32px">Platform</h2>
+<div class="stats">
+  <div class="stat"><div class="k">Gebruikers</div><div class="v">{{ stats.users }}</div></div>
+  <div class="stat"><div class="k">Kaarten in verzamelingen</div><div class="v">{{ stats["items"] }}</div><div class="s">{{ stats.verified }} exemplaren geverifieerd</div></div>
+  <div class="stat"><div class="k">Te koop</div><div class="v">{{ stats.listings }}</div></div>
+  {% if is_admin %}
+  <div class="stat"><div class="k">Omzet kaarten (afgerond)</div><div class="v">{{ stats.gmv|money }}</div></div>
+  <div class="stat"><div class="k">Inkomsten</div><div class="v">{{ (stats.commission + stats.hub_fees)|money }}</div><div class="s">commissie {{ stats.commission|money }} · controle {{ stats.hub_fees|money }}</div></div>
+  {% endif %}
+  <div class="stat"><div class="k">Catalogus</div><div class="v">{{ catalog_stats.cards }}</div><div class="s">{{ catalog_stats.sets }} sets · bijgewerkt {{ (catalog_stats.last_import ~ ' UTC') if catalog_stats.last_import else 'nooit' }}</div></div>
+</div>
+<div class="note" style="margin-top:24px">Kaartdata en prijzen bijwerken: <span class="mono">.venv/bin/python scripts/import_cards.py --refresh</span> (dagelijks via cron; zie docs/LIVEGANG.md). AI-scan: <b>{{ 'aan' if ai_available else 'uit' }}</b> · betalen: <b>{{ cfg.PAYMENT_PROVIDER }}</b>.</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+# Geheimen en lokale instellingen
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Data: databases, uploads en de sessiesleutel (wordt lokaal aangemaakt)
+data/
+*.db
+*.db-journal
+
+# Editor en systeem
+.DS_Store
+.claude/

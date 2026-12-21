@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Mijn verzameling{% endblock %}
+{% block content %}
+<div class="row between" style="margin-bottom:18px">
+  <div><h1 style="margin:0">Mijn verzameling</h1><p class="muted" style="margin:4px 0 0">Waarde op basis van de Cardmarket-trendprijs per variant.</p></div>
+  <div class="row">
+    <a class="btn" href="{{ url_for('public.cards') }}">+ Kaart zoeken</a>
+    <a class="btn" href="{{ url_for('collection.scan') }}">Scannen</a>
+    <a class="btn" href="{{ url_for('collection.import_csv') }}">Importeren</a>
+    <a class="btn btn-ghost" href="{{ url_for('collection.export_csv') }}">Exporteren (CSV)</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="k">Waarde</div><div class="v">{{ total_value|money }}</div>
+    <div class="s">{% if total_cost %}{% set diff = total_value - total_cost %}aankoop {{ total_cost|money }} · <span style="color:var({{ '--ok' if diff >= 0 else '--danger' }})">{{ '+' if diff >= 0 }}{{ diff|money }}</span>{% else %}vul aankoopprijzen in voor je rendement{% endif %}</div></div>
+  <div class="stat"><div class="k">Kaarten</div><div class="v">{{ n_cards }}</div><div class="s">{{ n_unique }} verschillende</div></div>
+  <div class="stat"><div class="k">Geverifieerd</div><div class="v">{{ n_cards - levels[0] }}</div><div class="s">{% for lvl in [1, 2, 3, 4] if levels[lvl] %}{{ levels[lvl] }}× niv. {{ lvl }}{{ ' · ' if not loop.last }}{% else %}nog geen{% endfor %}</div></div>
+  <div class="stat"><div class="k">Sets</div><div class="v"><a href="{{ url_for('collection.set_progress') }}" style="color:inherit">Voortgang →</a></div><div class="s">zie hoe ver je per set bent</div></div>
+</div>
+
+<div class="panel" style="margin-top:20px">
+  <h2>Waarde van je verzameling</h2>
+  {{ m.line_chart(history, 'Waarde verzameling') }}
+</div>
+
+<form class="filters" method="get" style="margin-top:24px">
+  <div class="field" style="flex:2"><label for="q">Zoeken in je verzameling</label><input id="q" type="search" name="q" value="{{ request.args.q or '' }}"></div>
+  <div class="field"><label for="niveau">Minimaal niveau</label><select id="niveau" name="niveau"><option value="0">Alle</option>{% for lvl, L in cfg.LEVELS.items() if lvl > 0 %}<option value="{{ lvl }}" {{ 'selected' if request.args.niveau == lvl|string }}>{{ lvl }} · {{ L.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="sorteer">Sorteren</label><select id="sorteer" name="sorteer">{% for k, v in [('waarde', 'Waarde'), ('nieuw', 'Laatst toegevoegd'), ('set', 'Set en nummer'), ('naam', 'Naam'), ('niveau', 'Verificatieniveau')] %}<option value="{{ k }}" {{ 'selected' if request.args.sorteer == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <button class="btn btn-primary" type="submit">Toon</button>
+</form>
+
+{% if items %}
+<div class="card-grid">
+  {% for i in items %}
+  <a class="tile" href="{{ url_for('collection.item', item_id=i.id) }}">
+    <div class="art">
+      <img src="{{ ('/media/' ~ i.photo_media_id) if i.photo_media_id else i.image|img('low') }}" alt="{{ i.card_name }}" loading="lazy">
+      {% if i.quantity > 1 %}<span class="owned-pill">{{ i.quantity }}×</span>{% endif %}
+      <span class="ribbon">{{ m.level_badge(i.level, true) }}</span>
+    </div>
+    <div class="title">{{ i.card_name }}</div>
+    <div class="foot"><span class="meta">{{ i.set_name }} · {{ i.local_id }} · {{ i.condition }}{% if i.variant != 'normal' %} · {{ cfg.VARIANTS[i.variant] }}{% endif %}</span>
+      {% if i.value_cents %}<span class="price">{{ i.value_cents|money }}</span>{% endif %}</div>
+    {% if i.listing_id %}<span class="badge info">te koop</span>{% elif i.open_verification %}<span class="badge warn">wordt gecontroleerd</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% elif request.args.q or request.args.niveau %}
+  {{ m.empty('Niets gevonden', 'Geen kaarten in je verzameling die aan deze filters voldoen.') }}
+{% else %}
+  {{ m.empty('Je verzameling is nog leeg', 'Zoek een kaart op naam of nummer, scan hem met je camera, of importeer een CSV-bestand.', url_for('public.cards'), 'Eerste kaart toevoegen') }}
+{% endif %}
+{% endblock %}

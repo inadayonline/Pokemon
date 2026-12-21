@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Verlanglijst{% endblock %}
+{% block content %}
+<h1>Verlanglijst</h1>
+<p class="muted">Je krijgt een melding zodra een van deze kaarten te koop komt (binnen je maximumprijs).</p>
+{% if rows %}
+<div class="panel"><div class="table-wrap"><table class="table">
+  <thead><tr><th></th><th>Kaart</th><th class="num">Marktwaarde</th><th class="num">Jouw maximum</th><th class="num">Beste aanbod</th><th></th></tr></thead>
+  <tbody>
+  {% for w in rows %}
+    <tr>
+      <td><img class="thumb" src="{{ w.image|img('low') }}" alt=""></td>
+      <td><a href="{{ url_for('public.card', card_id=w.card_id) }}"><b>{{ w.card_name }}</b></a><div class="small muted">{{ w.set_name }} · {{ w.local_id }}</div></td>
+      <td class="num">{{ w.price_eur|euro if w.price_eur else '–' }}</td>
+      <td class="num">{{ w.max_cents|money if w.max_cents else 'geen' }}</td>
+      <td class="num">{% if w.best_offer %}<a href="{{ url_for('public.card', card_id=w.card_id) }}"><b>{{ w.best_offer|money }}</b></a>{% else %}<span class="muted">nog niet</span>{% endif %}</td>
+      <td><form method="post" action="{{ url_for('collection.wishlist_toggle', card_id=w.card_id) }}">{{ m.csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm btn-ghost">Weghalen</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% else %}
+  {{ m.empty('Je verlanglijst is leeg', 'Zet kaarten die je zoekt op je verlanglijst via de kaartpagina.', url_for('public.cards'), 'Kaarten bekijken') }}
+{% endif %}
+{% endblock %}

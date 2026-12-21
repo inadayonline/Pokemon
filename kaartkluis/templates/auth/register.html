@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Account maken{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:520px;margin:24px auto">
+  <h1>Account maken</h1>
+  <p class="muted">Gratis. Daarna zet je je verzameling online en kun je kaarten laten verifiëren.</p>
+  <form method="post">
+    {{ m.csrf() }}
+    <div class="field"><label for="email">E-mailadres</label><input id="email" name="email" type="email" value="{{ form.email or '' }}" autocomplete="email" required></div>
+    <div class="field"><label for="username">Gebruikersnaam</label><input id="username" name="username" type="text" value="{{ form.username or '' }}" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" required>
+      <div class="hint">3 tot 24 tekens: letters, cijfers of _. Anderen zien deze naam.</div></div>
+    <div class="form-grid">
+      <div class="field"><label for="password">Wachtwoord</label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required></div>
+      <div class="field"><label for="password2">Nog een keer</label><input id="password2" name="password2" type="password" minlength="10" autocomplete="new-password" required></div>
+    </div>
+    <div class="field"><label class="check"><input type="checkbox" name="age" {{ 'checked' if form.age }}> Ik ben 16 jaar of ouder (verkopen kan vanaf 18).</label></div>
+    <div class="field"><label class="check"><input type="checkbox" name="terms" {{ 'checked' if form.terms }}> Ik ga akkoord met de <a href="{{ url_for('public.terms') }}" target="_blank">voorwaarden</a> en de <a href="{{ url_for('public.privacy') }}" target="_blank">privacyverklaring</a>.</label></div>
+    <button class="btn btn-primary btn-block" type="submit">Account maken</button>
+  </form>
+</div>
+{% endblock %}
